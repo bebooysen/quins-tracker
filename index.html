@@ -51,12 +51,14 @@ th{font-size:12px;color:var(--t2)}
 .pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:12px;font-weight:600;background:var(--s2);margin:1px 2px 1px 0;white-space:nowrap}
 .good{color:var(--good)}.crit{color:var(--crit)}
 .ex{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
-.ex span{color:var(--t2);text-align:right}
+.ex span{color:var(--t2);text-align:right;white-space:nowrap}
 .li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--t);color:var(--s);padding:10px 14px;border-radius:10px;font-size:14px;display:none;max-width:90vw;z-index:9}
 .center{text-align:center;padding:36px 12px}
 tr.click{cursor:pointer}
 .exr{padding:9px 0;border-bottom:1px solid var(--line)}.exr:last-child{border:0}.exn{display:flex;flex-direction:column;font-size:14px}.exn .muted{font-size:12px}.exi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.exi input{padding:9px}
+.cool{margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px}.cool.need{border-color:#e8409f;background:#fde7f2}
+.chk{display:flex;gap:10px;align-items:center;margin:0;font-weight:600;color:var(--t)}.chk input{width:22px;height:22px;margin:0;flex:none}
 .exbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--t);font:inherit;text-align:left;cursor:pointer}
 .exbtn b{font-weight:600}.exbtn .pl{color:var(--a);font-weight:700;margin-right:6px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:8}
@@ -132,12 +134,12 @@ function figPoints(q,ex){
   const Df=a=>{const r=a*Math.PI/180;return [0,Math.cos(r),-Math.sin(r)]};   // front-authored: screen-right = her left
   const D=fr?Df:Ds;
   const hip=fr?[RIG.CX,p.hy!=null?p.hy:0,-(p.x-RIG.CX)]:[p.x,p.hy!=null?p.hy:0,0];
-  const T3=(t,side,w)=>fr?[hip[0]+(side==="h"?4*f:0),t[1],-(t[0]-RIG.CX)]:[t[0],t[1],w];
+  const T3=(t,side,w)=>fr?[hip[0]+(side==="h"?4*f:0),t[1],-(t[0]-RIG.CX)]:[t[0],t[1],t.length>2?t[2]:w];
   const tdir=D(p.torso);
   const hipR=add(hip,[0,0,5]),hipL=add(hip,[0,0,-5]);
   const sh=add(hip,mul(tdir,RIG.T)),shR=add(sh,[0,0,11]),shL=add(sh,[0,0,-11]);
   const headC=add(sh,mul(D(p.torso+p.head),RIG.N+RIG.R));
-  const P2=(v,s)=>v?(fr?[0.35,v[1],-v[0]]:[v[0],v[1],s*0.25]):null;
+  const P2=(v,s)=>v?(fr?[0.35,v[1],-v[0]]:[v[0],v[1],v.length>2?v[2]:s*0.25]):null;
   const kp=(s,v)=>P2(v,s)||(fr?[0.35,0.2,s]:[f,0.35,s*0.2]);
   const ep=(s,v)=>P2(v,s)||(fr?[0.1,0.6,s]:[-0.3*f,1,s*0.4]);
   const footDir=(s,fa)=>fr?nrm([f,0,s*0.25]):nrm(add(Ds(fa),[0,0,s*0.25]));
@@ -493,6 +495,130 @@ for(const k in EX){EX[k].caps=CAPS[k]||[];EX[k].def=DEF[k]||{}}
 ["chest_pass","rot_throw"].forEach(k=>EX[k].props.forEach(p=>{if(p.t==="rect")p.fo=0}));
 ["pallof","chop"].forEach(k=>EX[k].props.forEach(p=>{if(p.t==="pole"||p.t==="band")p.z=-60}));
 
+/* ---- Team warm-up, SAQs and static cool-down (loaded after caps.js) ---- */
+const SW=(o)=>Object.assign({torso:180,uaR:10,faR:10,uaL:-10,faL:-10},o||{});
+const SHIP={hR:[100,70,15],hL:[100,70,-15],epR:[-0.2,0,1],epL:[-0.2,0,-1]};
+const STND3={x:100,hy:72.3,torso:180,aR:[100,A,6],aL:[100,A,-6],kpR:[1,0.35,0.2],kpL:[1,0.35,-0.2]};
+const HANG3={hR:[100,75,12],hL:[100,75,-12]};
+const PLANK3={x:102,hy:96,torso:111,aR:[60,113,6],aL:[58,113,-6],fR:10,fL:10,hR:[130,118],hL:[128,118],kpR:[0.3,1,0.2],kpL:[0.3,1,-0.2]};
+const WX={
+/* ---------- dynamic warm-up ---------- */
+zulu:{n:"Zulus / walking leg swings",tag:"warm",cues:["Walk forward and kick one straight leg up in front","Reach the opposite hand towards the toes","Stay tall – don't round your back to reach"],
+  caps:["Stand tall","Kick the right leg up – left hand reaches for the toes","Step through","Kick the left leg up – right hand reaches"],
+  k:[SW({d:0.6,hold:0.1}),SW({torso:166,thR:95,shR:95,fR:175,uaL:78,faL:78,uaR:-30,faR:-20,d:0.9,hold:0.25}),SW({d:0.6,hold:0.1}),SW({torso:166,thL:95,shL:95,fL:175,uaR:78,faR:78,uaL:-30,faL:-20,d:0.9,hold:0.25})]},
+jets:{n:"Jets / walking kickbacks",tag:"warm",cues:["Arms out wide like jet wings","Hinge forward on one leg as the other kicks straight back","Long line from your head to your back heel, then step through"],
+  caps:["Stand tall, arms out like wings","Hinge – right leg kicks back","Step through","Hinge – left leg kicks back"],
+  k:[{x:100,hy:72.3,torso:180,hR:[100,46,43],hL:[100,46,-43],d:0.7,hold:0.1},{x:96,hy:72.5,torso:96,head:-10,thR:-84,shR:-84,fR:-5,hR:[124,72,43],hL:[124,72,-43],d:1,hold:0.35},
+     {x:100,hy:72.3,torso:180,hR:[100,46,43],hL:[100,46,-43],d:0.7,hold:0.1},{x:96,hy:72.5,torso:96,head:-10,thL:-84,shL:-84,fL:-5,hR:[124,72,43],hL:[124,72,-43],d:1,hold:0.35}]},
+open_gate:{n:"Open gates / groin openers",tag:"warm",cues:["Lift the knee up in front to hip height","Swing it out to the side – open the gate","Step down and repeat on the other leg"],
+  caps:["Stand tall, hands on hips","Right knee up in front","Open the knee out to the side","Step down","Left knee up in front","Open it out to the side"],
+  k:[Object.assign({},STND3,SHIP,{d:0.6,hold:0.1}),Object.assign({},STND3,SHIP,{aR:[121,96,5],kpR:[1,-0.4,0.1],d:0.7,hold:0.15}),Object.assign({},STND3,SHIP,{aR:[104,96,28],kpR:[0.1,-0.4,1],d:0.8,hold:0.3}),
+     Object.assign({},STND3,SHIP,{d:0.6,hold:0.1}),Object.assign({},STND3,SHIP,{aL:[121,96,-5],kpL:[1,-0.4,-0.1],d:0.7,hold:0.15}),Object.assign({},STND3,SHIP,{aL:[104,96,-28],kpL:[0.1,-0.4,-1],d:0.8,hold:0.3})]},
+close_gate:{n:"Closed gates",tag:"warm",cues:["Lift the knee up and out to the side","Swing it round to the front – close the gate","Step down and repeat on the other leg"],
+  caps:["Stand tall, hands on hips","Right knee up and out to the side","Close it round to the front","Step down","Left knee up and out to the side","Close it round to the front"],
+  k:[Object.assign({},STND3,SHIP,{d:0.6,hold:0.1}),Object.assign({},STND3,SHIP,{aR:[104,96,28],kpR:[0.1,-0.4,1],d:0.7,hold:0.15}),Object.assign({},STND3,SHIP,{aR:[121,96,5],kpR:[1,-0.4,0.1],d:0.8,hold:0.3}),
+     Object.assign({},STND3,SHIP,{d:0.6,hold:0.1}),Object.assign({},STND3,SHIP,{aL:[104,96,-28],kpL:[0.1,-0.4,-1],d:0.7,hold:0.15}),Object.assign({},STND3,SHIP,{aL:[121,96,-5],kpL:[1,-0.4,-0.1],d:0.8,hold:0.3})]},
+bw_squat:{n:"Squats",tag:"warm",cues:["Feet shoulder-width, toes slightly out","Sit down between your heels, arms forward","Chest up, knees out – stand tall and squeeze"],
+  caps:["Stand tall","Sit down deep, arms forward – then stand"],
+  k:[ST(100,{aR:[103,A],aL:[97,A],d:1.1}),AT(86,98,{torso:136,uaR:95,faR:95,uaL:95,faL:95,d:1.1})]},
+lunge_twist:{n:"Lunge and twist",tag:"warm",cues:["Long step into a lunge, back knee just off the ground","Turn your chest and arms over the front leg","Turn back to the middle, step through and do the other side"],
+  caps:["Stand tall, hands together","Step into a lunge","Twist over the front knee","Back to the middle – step through"],
+  k:[{x:100,hy:72.3,aR:[103,A],aL:[97,A],torso:180,hR:[113,58,2],hL:[113,58,-2],d:0.7,hold:0.1},{x:107,hy:96,aR:[124,A],aL:[83,110],fL:40,torso:177,hR:[121,80,2],hL:[121,80,-2],d:0.8,hold:0.15},
+     {x:107,hy:96,aR:[124,A],aL:[83,110],fL:40,torso:177,hR:[110,82,25],hL:[113,82,19],d:1,hold:0.45},{x:107,hy:96,aR:[124,A],aL:[83,110],fL:40,torso:177,hR:[121,80,2],hL:[121,80,-2],d:0.6,hold:0.1}]},
+toe_walk:{n:"Toe walks (forwards and backwards)",tag:"warm",cues:["Up on the balls of your feet, heels high","Small steps, stay tall","Walk forwards, then walk backwards the same way"],
+  caps:["Heels high – step","Heels high – step"],
+  k:[{torso:182,thR:18,shR:10,thL:-14,shL:-18,fR:32,fL:28,uaR:-20,faR:-10,uaL:20,faL:25,d:0.45,hold:0.05},{torso:182,thL:18,shL:10,thR:-14,shR:-18,fL:32,fR:28,uaL:-20,faL:-10,uaR:20,faR:25,d:0.45,hold:0.05}]},
+heel_walk:{n:"Heel walks (forwards and backwards)",tag:"warm",cues:["Walk on your heels, toes pulled up high","Small steps, stay tall","Walk forwards, then walk backwards the same way"],
+  caps:["Toes up – step","Toes up – step"],
+  k:[{torso:182,thR:16,shR:16,thL:-12,shL:-12,fR:150,fL:145,uaR:-20,faR:-10,uaL:20,faL:25,d:0.45,hold:0.05},{torso:182,thL:16,shL:16,thR:-12,shR:-12,fL:150,fR:145,uaL:-20,faL:-10,uaR:20,faR:25,d:0.45,hold:0.05}]},
+chickens:{n:"Chickens / hamstring stretch",tag:"warm",cues:["Step one heel forward, toes up, front leg straight","Sit back on the back leg and sweep both hands down to the front foot","Scoop up tall, step through and repeat on the other leg"],
+  caps:["Stand tall","Right heel forward – sit back and sweep down","Scoop up tall","Left heel forward – sit back and sweep down","Scoop up tall"],
+  k:[SW({d:0.6,hold:0.1}),{torso:118,thR:34,shR:34,fR:165,thL:24,shL:-12,uaR:8,faR:12,uaL:8,faL:12,d:1,hold:0.35},SW({uaR:165,faR:168,uaL:165,faL:168,d:0.7,hold:0.1}),
+     {torso:118,thL:34,shL:34,fL:165,thR:24,shR:-12,uaR:8,faR:12,uaL:8,faL:12,d:1,hold:0.35},SW({uaR:165,faR:168,uaL:165,faL:168,d:0.7,hold:0.1})]},
+frog_walk:{n:"Frog walks",tag:"warm",cues:["Sit in a deep squat, hands on the ground","Walk your hands forward","Hop your feet up to your hands and sit back into the squat"],
+  caps:["Deep squat, hands down","Hands walk forward","Hop the feet up","Land in the deep squat"],
+  k:[{x:92,hy:104,torso:125,aR:[104,A],aL:[100,A],hR:[113,118],hL:[111,118],d:0.7,hold:0.15},{x:96,hy:100,torso:110,aR:[104,A],aL:[100,A],hR:[140,118],hL:[138,118],d:0.6,hold:0.1},
+     {x:110,hy:92,torso:118,aR:[118,108],aL:[114,108],hR:[140,118],hL:[138,118],d:0.35,hold:0.02},{x:120,hy:104,torso:125,aR:[132,A],aL:[128,A],hR:[140,118],hL:[138,118],d:0.9,hold:0.9}]},
+inchworm:{n:"Inch worms",tag:"warm",cues:["Fold forward and put your hands on the ground","Walk your hands out to a push-up position","Keep the legs straight and walk your feet up to your hands, then stand"],
+  caps:["Stand tall","Fold forward – hands to the ground","Walk the hands out","Push-up position – body straight","Walk the feet in to the hands","Roll up to standing"],
+  k:[{x:60,hy:72.3,torso:180,aR:[62,A],aL:[58,A],fR:90,fL:90,hR:[61,75],hL:[59,75],d:0.6,hold:0.1},{x:62,hy:75,torso:35,head:-10,aR:[62,A],aL:[58,A],fR:90,fL:90,hR:[96,118],hL:[94,118],d:0.8,hold:0.2},
+     {x:72,hy:86,torso:55,aR:[62,A],aL:[58,A],fR:60,fL:60,hR:[112,118],hL:[110,118],d:0.7,hold:0.05},{x:102,hy:96,torso:111,aR:[60,113],aL:[58,113],fR:10,fL:10,hR:[130,118],hL:[128,118],d:0.9,hold:0.35},
+     {x:96,hy:76,torso:43,head:-10,aR:[98,A],aL:[96,A],fR:90,fL:90,hR:[130,118],hL:[128,118],d:0.9,hold:0.2},{x:98,hy:72.3,torso:180,aR:[100,A],aL:[96,A],fR:90,fL:90,hR:[99,75],hL:[97,75],d:1,hold:1}]},
+spiderman:{n:"Spidermans",tag:"warm",cues:["Start in a push-up position","Step one foot up outside the same-side hand","Sink the hips low, then step back and switch sides"],
+  caps:["Push-up position","Right foot up outside the right hand","Sink the hips – feel the stretch","Back to push-up position","Left foot up outside the left hand","Sink the hips"],
+  k:[Object.assign({},PLANK3,{d:0.6,hold:0.1}),Object.assign({},PLANK3,{x:98,hy:100,torso:100,aR:[122,A,21],fR:90,kpR:[0.3,-1,0.6],d:0.7,hold:0.1}),Object.assign({},PLANK3,{x:100,hy:105,torso:98,aR:[122,A,21],fR:90,kpR:[0.3,-1,0.6],d:1,hold:0.5}),
+     Object.assign({},PLANK3,{d:0.6,hold:0.1}),Object.assign({},PLANK3,{x:98,hy:100,torso:100,aL:[122,A,-21],fL:90,kpL:[0.3,-1,-0.6],d:0.7,hold:0.1}),Object.assign({},PLANK3,{x:100,hy:105,torso:98,aL:[122,A,-21],fL:90,kpL:[0.3,-1,-0.6],d:1,hold:0.5})]},
+seesaw:{n:"Seesaw for shoulders",tag:"warm",cues:["Stand tall, arms straight","Swing one arm forward and up as the other swings back – like a seesaw","Keep switching, getting bigger each swing"],
+  caps:["Right arm up, left arm back","Swap – left arm up, right arm back"],
+  k:[SW({uaR:160,faR:162,uaL:-50,faL:-50,d:0.8,hold:0.1}),SW({uaL:160,faL:162,uaR:-50,faR:-50,d:0.8,hold:0.1})]},
+/* ---------- SAQs ---------- */
+high_knees:{n:"High knees",tag:"saq",cues:["Drive each knee up to hip height","Quick, light steps on the balls of your feet","Pump the arms – opposite arm to knee"],
+  caps:["Right knee up","Left knee up"],
+  k:[{torso:182,lift:3,thR:92,shR:2,fR:70,thL:-2,shL:-4,fL:40,uaL:72,faL:150,uaR:-38,faR:35,d:0.3,hold:0.03},{torso:182,lift:3,thL:92,shL:2,fL:70,thR:-2,shR:-4,fR:40,uaR:72,faR:150,uaL:-38,faL:35,d:0.3,hold:0.03}]},
+butt_kicks:{n:"Butt kicks",tag:"saq",cues:["Flick your heels up to your backside","Knees point down, quick feet","Stay tall and pump the arms"],
+  caps:["Right heel to the backside","Left heel to the backside"],
+  k:[{torso:176,lift:3,thR:-6,shR:-160,fR:-120,thL:4,shL:-2,fL:40,uaL:62,faL:140,uaR:-32,faR:40,d:0.3,hold:0.03},{torso:176,lift:3,thL:-6,shL:-160,fL:-120,thR:4,shR:-2,fR:40,uaR:62,faR:140,uaL:-32,faL:40,d:0.3,hold:0.03}]},
+a_skip:{n:"A skips",tag:"saq",cues:["Skip with one knee driving up to hip height, toes pulled up","Strike down under your hips","Opposite arm drives – stay tall and rhythmic"],
+  caps:["Right knee drives up, toes up","Strike down under the hips","Left knee drives up, toes up","Strike down under the hips"],
+  k:[{torso:182,lift:5,thR:90,shR:0,fR:150,thL:-6,shL:-6,fL:40,uaL:80,faL:150,uaR:-36,faR:30,d:0.38,hold:0.06},{torso:180,thR:4,shR:0,fR:80,thL:-12,shL:-40,fL:40,uaL:20,faL:60,uaR:0,faR:30,d:0.22,hold:0.02},
+     {torso:182,lift:5,thL:90,shL:0,fL:150,thR:-6,shR:-6,fR:40,uaR:80,faR:150,uaL:-36,faL:30,d:0.38,hold:0.06},{torso:180,thL:4,shL:0,fL:80,thR:-12,shR:-40,fR:40,uaR:20,faR:60,uaL:0,faL:30,d:0.22,hold:0.02}]},
+b_skip:{n:"B skips",tag:"saq",cues:["Knee up like an A skip","Kick the lower leg out in front","Claw it down and back under your hips – then the other leg"],
+  caps:["Right knee up","Kick the leg out","Claw it down and back","Left knee up","Kick the leg out","Claw it down and back"],
+  k:[{torso:182,lift:5,thR:90,shR:0,fR:150,thL:-6,shL:-6,fL:40,uaL:80,faL:150,uaR:-36,faR:30,d:0.3,hold:0.04},{torso:182,lift:5,thR:80,shR:72,fR:150,thL:-6,shL:-6,fL:40,uaL:70,faL:140,uaR:-30,faR:30,d:0.3,hold:0.04},{torso:180,thR:-4,shR:-12,fR:80,thL:-12,shL:-40,fL:40,uaL:20,faL:60,uaR:0,faR:30,d:0.25,hold:0.02},
+     {torso:182,lift:5,thL:90,shL:0,fL:150,thR:-6,shR:-6,fR:40,uaR:80,faR:150,uaL:-36,faL:30,d:0.3,hold:0.04},{torso:182,lift:5,thL:80,shL:72,fL:150,thR:-6,shR:-6,fR:40,uaR:70,faR:140,uaL:-30,faL:30,d:0.3,hold:0.04},{torso:180,thL:-4,shL:-12,fL:80,thR:-12,shR:-40,fR:40,uaR:20,faR:60,uaL:0,faL:30,d:0.25,hold:0.02}]},
+pogo:{n:"Pogo jumps / hops",tag:"saq",cues:["Small, fast bounces off the balls of your feet","Stiff ankles, nearly straight knees","As little time on the ground as possible"],
+  caps:["Off the ground – toes pointed","Quick bounce on the balls of the feet"],
+  k:[{torso:180,lift:7,fR:38,fL:38,uaR:10,faR:30,uaL:10,faL:30,d:0.22,hold:0.02},{torso:180,thR:5,shR:-3,thL:5,shL:-3,fR:52,fL:52,uaR:10,faR:30,uaL:10,faL:30,d:0.2,hold:0.02}]},
+sl_hop:{n:"SL hops (single-leg hops)",tag:"saq",cues:["Stand on one leg, other foot off the ground","Hop forward and land on the same leg","Land soft and stick it – knee over the toes, not caving in"],
+  caps:["Load on one leg","Hop forward","Stick the landing – then hop again"],
+  k:[{x:70,torso:152,thL:40,shL:-22,fL:90,thR:20,shR:-75,fR:20,uaR:-40,faR:-20,uaL:-40,faL:-20,d:0.5,hold:0.1},{x:105,lift:12,torso:170,thL:-8,shL:-10,fL:40,thR:30,shR:-70,fR:20,uaR:75,faR:100,uaL:75,faL:100,d:0.4,hold:0.02},
+     {x:140,torso:150,thL:44,shL:-22,fL:90,thR:20,shR:-75,fR:20,uaR:40,faR:70,uaL:40,faL:70,d:1.1,hold:1.1}]},
+/* ---------- static cool-down ---------- */
+quad_stretch:{n:"Standing quad stretch",tag:"cool",cues:["Stand on one leg, pull the other heel to your backside","Knees together, hips pushed slightly forward","Hold 30 seconds each leg – breathe slowly"],
+  caps:["Stand tall","Right heel to the backside – hold 30 s","Stand tall","Left heel to the backside – hold 30 s"],
+  k:[Object.assign({},STND3,HANG3,{d:0.8,hold:0.2}),Object.assign({},STND3,{aR:[93,72,6],kpR:[0.15,1,0],fR:185,hR:[91,74,8],hL:[124,50,-14],d:3.2,hold:2.6}),
+     Object.assign({},STND3,HANG3,{d:0.8,hold:0.2}),Object.assign({},STND3,{aL:[93,72,-6],kpL:[0.15,1,0],fL:185,hL:[91,74,-8],hR:[124,50,14],d:3.2,hold:2.6})]},
+ham_stretch:{n:"Lying hamstring stretch",tag:"cool",cues:["Lie on your back, both legs straight","Lift one straight leg and hold behind the thigh","Gently pull it towards you – hold 30 seconds each leg"],
+  caps:["Lie on your back","Right leg up – hold 30 s","Lower it","Left leg up – hold 30 s"],
+  k:[{x:112,hy:114,torso:-90,thR:90,shR:90,thL:90,shL:90,fR:178,fL:178,hR:[100,118,14],hL:[100,118,-14],d:0.8,hold:0.2},{x:112,hy:114,torso:-90,thR:186,shR:186,fR:205,thL:90,shL:90,fL:178,hR:[107,96,8],hL:[107,96,-8],d:3.2,hold:2.6},
+     {x:112,hy:114,torso:-90,thR:90,shR:90,thL:90,shL:90,fR:178,fL:178,hR:[100,118,14],hL:[100,118,-14],d:0.8,hold:0.2},{x:112,hy:114,torso:-90,thL:186,shL:186,fL:205,thR:90,shR:90,fR:178,hR:[107,96,8],hL:[107,96,-8],d:3.2,hold:2.6}]},
+hip_flexor:{n:"Kneeling hip-flexor stretch",tag:"cool",cues:["Half-kneel, back knee on a soft surface","Squeeze the back-leg glute and push the hips forward","Reach that arm up – hold 30 seconds each side"],
+  caps:["Half-kneel, left knee down","Hips forward, left arm up – hold 30 s","Swap: right knee down","Hips forward, right arm up – hold 30 s"],
+  k:[{x:98,hy:94,torso:180,aR:[122,A],aL:[74,118],fL:-90,uaR:20,faR:50,uaL:10,faL:20,d:1,hold:0.2},{x:105,hy:96,torso:186,aR:[122,A],aL:[74,118],fL:-90,uaR:20,faR:50,uaL:172,faL:168,d:3.2,hold:2.6},
+     {x:98,hy:94,torso:180,aL:[122,A],aR:[74,118],fR:-90,uaL:20,faL:50,uaR:10,faR:20,d:1,hold:0.2},{x:105,hy:96,torso:186,aL:[122,A],aR:[74,118],fR:-90,uaL:20,faL:50,uaR:172,faR:168,d:3.2,hold:2.6}]},
+calf_wall:{n:"Calf stretch (wall)",tag:"cool",props:[{t:"rect",x:144,y:22,w:8,h:100,fill:"var(--s2)",back:1,fo:0}],cues:["Hands on a wall, one foot back","Back leg straight, heel pressed down","Lean in until you feel the calf – hold 30 seconds each leg"],
+  caps:["Hands on the wall, left leg back","Lean in, back heel down – hold 30 s","Swap legs","Lean in, back heel down – hold 30 s"],
+  k:[{x:100,hy:82,torso:142,aR:[118,A],aL:[75,A],hR:[143,60],hL:[143,60],d:1,hold:0.2},{x:104,hy:84,torso:132,aR:[118,A],aL:[76,A],hR:[143,60],hL:[143,60],d:3.2,hold:2.6},
+     {x:100,hy:82,torso:142,aL:[118,A],aR:[75,A],hR:[143,60],hL:[143,60],d:1,hold:0.2},{x:104,hy:84,torso:132,aL:[118,A],aR:[76,A],hR:[143,60],hL:[143,60],d:3.2,hold:2.6}]},
+butterfly:{n:"Butterfly groin stretch",tag:"cool",cues:["Sit tall, soles of the feet together","Hold your feet and let the knees drop out","Lean forward from the hips, elbows on the knees – hold 30 seconds"],
+  caps:["Sit tall, soles together","Lean forward – hold 30 s"],
+  k:[{x:96,hy:112,torso:165,aR:[118,116,3],aL:[118,116,-3],kpR:[0.3,-0.4,1],kpL:[0.3,-0.4,-1],hR:[116,112,6],hL:[116,112,-6],d:1.2,hold:0.4},{x:96,hy:112,torso:140,head:-10,aR:[118,116,3],aL:[118,116,-3],kpR:[0.3,-0.2,1],kpL:[0.3,-0.2,-1],hR:[116,112,6],hL:[116,112,-6],d:3.2,hold:2.6}]},
+childs_pose:{n:"Child's pose",tag:"cool",cues:["Kneel and sit back on your heels","Walk the hands forward and rest your chest on your thighs","Breathe into your back – hold 30–45 seconds"],
+  caps:["Kneel, sit back on the heels","Reach forward, chest down – hold 30–45 s"],
+  k:[{x:100,hy:104,torso:180,thR:57,shR:-92,fR:-95,thL:57,shL:-92,fL:-95,hR:[118,103],hL:[116,103],d:1.2,hold:0.4},{x:97,hy:106,torso:68,head:-15,thR:57,shR:-92,fR:-95,thL:57,shL:-92,fL:-95,hR:[165,118],hL:[163,118],d:3.4,hold:2.8}]},
+cross_body:{n:"Cross-body shoulder stretch",tag:"cool",cues:["Bring one straight arm across your chest","Hold it above the elbow with the other hand and pull gently","Shoulders down – hold 30 seconds each arm"],
+  caps:["Stand tall","Right arm across – hold 30 s","Relax","Left arm across – hold 30 s"],
+  k:[Object.assign({},STND3,HANG3,{epR:[-0.2,1,0.3],epL:[-0.2,1,-0.3],d:0.8,hold:0.2}),Object.assign({},STND3,{hR:[110,47,-23],hL:[107,48,-3],epR:[0,1,0.3],epL:[0.4,1,-0.6],d:3.2,hold:2.6}),
+     Object.assign({},STND3,HANG3,{epR:[-0.2,1,0.3],epL:[-0.2,1,-0.3],d:0.8,hold:0.2}),Object.assign({},STND3,{hL:[110,47,23],hR:[107,48,3],epL:[0,1,-0.3],epR:[0.4,1,0.6],d:3.2,hold:2.6})]},
+neck_side:{n:"Neck side stretch",tag:"cool",cues:["Stand or sit tall, shoulders down","Tilt your ear towards your shoulder","Rest the hand on your head – no pulling. Hold 20–30 seconds each side"],
+  caps:["Stand tall","Tilt to one side – hold","Back to the middle","Tilt to the other side – hold"],
+  k:[{view:"front",torso:180,head:0,thR:8,shR:8,thL:-8,shL:-8,fR:120,fL:-120,uaR:6,faR:6,uaL:-6,faL:-6,d:0.8,hold:0.2},{view:"front",torso:180,head:-22,thR:8,shR:8,thL:-8,shL:-8,fR:120,fL:-120,uaR:150,faR:-100,uaL:-6,faL:-6,d:3,hold:2.4},
+     {view:"front",torso:180,head:0,thR:8,shR:8,thL:-8,shL:-8,fR:120,fL:-120,uaR:6,faR:6,uaL:-6,faL:-6,d:0.8,hold:0.2},{view:"front",torso:180,head:22,thR:8,shR:8,thL:-8,shL:-8,fR:120,fL:-120,uaL:-150,faL:100,uaR:6,faR:6,d:3,hold:2.4}]}
+};
+for(const k in WX){const e=WX[k];e.def=e.def||{};e.caps=e.caps||[];EX[k]=e}
+/* the team's routine, in order */
+const WARM=[
+ {id:"warm",h:"Dynamic warm-up",note:"Walk each drill about 10–15 m, jog back.",items:[["Zulus / walking leg swings","zulu"],["Jets / walking kickbacks","jets"],["Open gates / groin openers","open_gate"],["Closed gates","close_gate"],["Squats","bw_squat","× 10"],
+   ["Lunge and twist","lunge_twist"],["Side lunge","lateral_lunge"],["Toe walks (forwards and backwards)","toe_walk"],["Heel walks (forwards and backwards)","heel_walk"],["Chickens / hamstring stretch","chickens"],
+   ["Frog walks","frog_walk"],["Inch worms","inchworm","× 4"],["Spidermans","spiderman","× 4 each side"],["Seesaw for shoulders","seesaw","× 10"]]},
+ {id:"saq",h:"SAQs",note:"Quality over speed – 2 × 10 m each, walk back.",items:[["High knees","high_knees"],["Butt kicks","butt_kicks"],["Broad jumps","broad_jump","× 3–5, stick each"],["A skips","a_skip"],["B skips","b_skip"],
+   ["Pogo jumps / hops","pogo","2 × 10"],["SL hops","sl_hop","× 5 each leg"]]},
+ {id:"cool",h:"Static cool-down",note:"After every session, 6–8 min. Hold each stretch still – no bouncing.",items:[["Standing quad stretch","quad_stretch","30 s each"],["Lying hamstring stretch","ham_stretch","30 s each"],
+   ["Kneeling hip-flexor stretch","hip_flexor","30 s each"],["Calf stretch (wall)","calf_wall","30 s each"],["Butterfly groin stretch","butterfly","30 s"],["Child's pose","childs_pose","30–45 s"],
+   ["Cross-body shoulder stretch","cross_body","30 s each"],["Neck side stretch","neck_side","20–30 s each"]]}
+];
+WARM.forEach(g=>g.items.forEach(it=>{if(!it[2])it[2]=g.id==="warm"?"10–15 m":g.id==="saq"?"2 × 10 m":"30 s"}));
+
 /* program exercise name -> library animation keys */
 const CORE1=["jackal","side_plank","suitcase","hollow"], CORE2=["jackal","side_plank","deadbug","ball_rip"];
 const MAPX={
@@ -520,6 +646,7 @@ const MAPX={
 "Backpack Bulgarian split squat":["split_squat"],"Inverted row":["inverted_row"],"Partner Nordic":["nordic"]
 };
 const keysFor=n=>MAPX[n]||[];
+WARM.forEach(g=>g.items.forEach(([n,k])=>{if(!MAPX[n])MAPX[n]=[k]}));
 
 const P1_START="2026-12-07",P2_START="2027-01-04",MAINT_START="2027-01-25";
 const TESTS=[["broad","Broad jump","cm",1],["hopL","SL hop – left","cm",1],["hopR","SL hop – right","cm",1],["sprint10","10 m sprint","s",0],["pushups","Push-ups in 60 s","reps",1],["plank","Prone plank","s",1],["sideL","Side plank – left","s",1],["sideR","Side plank – right","s",1],["squat","Back squat 3RM (gym)","kg",1],["bench","Bench 3RM (gym)","kg",1],["trap","Trap-bar 3RM (gym)","kg",1]];
@@ -673,6 +800,8 @@ function renderLog(app){
   <label>Soreness (1 very sore – 5 fresh)</label>${seg("sSo",[1,2,3,4,5],null)}
   <label>Energy</label>${seg("sEn",[1,2,3,4,5],null)}
   <label>Notes (optional)</label><textarea id="fN" maxlength="300" rows="2"></textarea>
+  <div class="cool"><label class="chk"><input type="checkbox" id="fC"> <span>I did my static cool-down stretches</span></label>
+  <button class="link" id="fCs" type="button">Show me the cool-down</button></div>
   <button class="btn" id="fB">Save session</button></div>
   <div class="card"><h2>Recent sessions</h2><div id="rec"></div></div>`;
   S.saved=null;
@@ -687,18 +816,29 @@ function renderLog(app){
     const mins=num($("#fM").value);
     if(!mins||mins<5) return toast("Add how many minutes you trained");
     if(!pick.rpe) return toast("Tap how hard the session was (RPE)");
-    const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim()};
+    if(!$("#fC").checked){$(".cool").classList.add("need");return toast("Do your cool-down stretches, then tick the box to save")}
+    const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim(),cool:true};
     if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
     call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=e;toast("Session saved – well done");render();scrollTo(0,0)})
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
+  $("#fC").onchange=()=>$(".cool").classList.remove("need");
+  $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
+}
+function openList(g){
+  const ov=document.createElement("div");ov.className="ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",g.h);
+  ov.innerHTML=`<div class="sheet"><div class="sh"><b>${esc(g.h)}</b><button class="x" aria-label="Close">✕</button></div><p class="muted">${esc(g.note)}</p>
+  ${g.items.map(([n,k,dose])=>`<button class="ex exbtn" data-k="${k}" data-t="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(dose)}</span></button>`).join("")}</div>`;
+  document.body.appendChild(ov);
+  ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))ov.remove()};
+  ov.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ov.remove();openEx(b.dataset.t,[b.dataset.k])});
 }
 function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
-  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(l.session.length===1?"Day "+l.session:l.session)}</b> <span class="muted">${l.version==="home"?"no gym":"gym"}</span><br>
+  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(l.session.length===1?"Day "+l.session:l.session)}</b> <span class="muted">${l.version==="home"?"no gym":"gym"}${l.cool?" · ✓ cooled down":""}</span><br>
   <span class="muted">${l.mins} min · RPE ${l.rpe}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<button class="ghost" data-id="${esc(l.id)}">Delete</button>`:""}</div>`).join("");
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
@@ -774,19 +914,18 @@ function renderProgram(app){
   ${days.length>1?`<label>Day</label><div class="seg" id="pd">${days.map(x=>`<button data-v="${x}" class="${x===S.session?"on":""}">Day ${x}</button>`).join("")}</div>`:""}
   ${S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label><div class="seg" id="pv"><button data-v="gym" class="${S.version==="gym"?"on":""}">Gym</button><button data-v="home" class="${S.version==="home"?"on":""}">No gym</button></div>`}</div>
   <div class="card"><h2>${esc(k==="maint"?"Weekly strength session":DAYS[S.session])}</h2><p class="muted" style="margin-top:-4px">${esc(P.name)} · Target ${esc(P.rpe[w-1]||P.rpe[0])}</p>
-  <div class="ex"><b>Warm-up</b><span>10–12 min rugby warm-up</span></div>
+  <button class="ex exbtn" data-go="warm"><b><span class="pl">↓</span>Team warm-up</b><span>~15 min</span></button>
   ${list(k,S.version,S.session).map(([n,s])=>keysFor(n).length?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></button>`:`<div class="ex"><b>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></div>`).join("")}
+  <button class="ex exbtn" data-go="cool"><b><span class="pl">↓</span>Static cool-down</b><span>6–8 min</span></button>
   <p class="muted" style="margin-bottom:0">Tap ▶ to see how an exercise is done.</p></div>
-  <div class="card"><h2>Rugby warm-up</h2>
-  <div class="ex"><b>Raise 3 min</b><span>jog/skip, shuffles, carioca</span></div>
-  <div class="ex"><b>Mobilise 3 min</b><span>world's greatest stretch, 90/90, open-books, ankles</span></div>
-  <div class="ex"><b>Activate 3 min</b><span>glute bridge, band walk, deadbug, neck</span></div>
-  <div class="ex"><b>Land &amp; react 3 min</b><span>pogos, jump-stick, hop-stick, get-ups</span></div>
-  <p class="muted">Land soft, hips back, knees over 2nd toe. Pain over 3/10 or any neck symptoms: stop and tell the coach.</p></div>`;
+  ${WARM.map(g=>`<div class="card" id="g_${g.id}"><h2>${esc(g.h)}</h2><p class="muted" style="margin-top:-4px">${esc(g.note)}</p>
+  ${g.items.map(([n,,dose])=>`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(dose)}</span></button>`).join("")}
+  ${g.id==="saq"?`<p class="muted">Land soft, hips back, knees over 2nd toe. Pain over 3/10 or any neck symptoms: stop and tell the coach.</p>`:""}</div>`).join("")}`;
   $("#pw").onchange=e=>{S.prog=e.target.value;render()};
   if(days.length>1) $("#pd").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.session=b.dataset.v;render()});
   if($("#pv")) $("#pv").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.version=b.dataset.v;render()});
   app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openEx(b.dataset.n,keysFor(b.dataset.n)));
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const el=$("#g_"+b.dataset.go);if(el)el.scrollIntoView({behavior:"smooth"})});
 }
 
 /* --- Exercise library --- */
@@ -842,12 +981,19 @@ function openEx(title,keys){
 function renderLibrary(app){
   const vers=S.data.version==="home"?["home"]:["gym","home"],ok=new Set();
   for(const pk in PROGRAM)vers.forEach(v=>{const d=PROGRAM[pk][v];if(d)for(const day in d)d[day].forEach(e=>keysFor(e[0]).forEach(x=>ok.add(x)))});
-  const items=[...ok].map(k=>({k,n:EX[k].n})).sort((a,b)=>a.n.localeCompare(b.n));
-  app.innerHTML=`<div class="card"><h2>Exercise library</h2><p class="muted">${items.length} exercises${S.data.version==="home"?" in your no-gym program":""}. Tap one to see how it's done.</p>
-  <input id="lq" type="search" placeholder="Search, e.g. squat, plank, row" autocomplete="off"><div id="ll" style="margin-top:6px"></div></div>`;
-  const draw=()=>{const q=$("#lq").value.trim().toLowerCase();const f=items.filter(x=>x.n.toLowerCase().includes(q));
-    $("#ll").innerHTML=f.length?f.map(x=>`<button class="ex exbtn" data-k="${x.k}"><b><span class="pl">▶</span>${esc(x.n)}</b>${EX[x.k].g?'<span class="muted">Gym</span>':""}</button>`).join(""):'<p class="muted">No exercise matches that.</p>';
-    $("#ll").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>openEx(EX[b.dataset.k].n,[b.dataset.k]))};
+  const groups=WARM.map(g=>({id:g.id,h:g.h,items:g.items.map(([n,k])=>({k,n}))}));
+  groups.push({id:"str",h:"Strength, power & core",items:[...ok].map(k=>({k,n:EX[k].n})).sort((a,b)=>a.n.localeCompare(b.n))});
+  if(!S.libf)S.libf="all";
+  const total=groups.reduce((s,g)=>s+g.items.length,0);
+  const chips=[["all","All"],["warm","Warm-up"],["saq","SAQs"],["cool","Cool-down"],["str","Strength"]];
+  app.innerHTML=`<div class="card"><h2>Exercise library</h2><p class="muted">${total} exercises${S.data.version==="home"?" for your no-gym program":""}. Tap one to see how it's done.</p>
+  <div class="seg" id="lbf" style="flex-wrap:wrap">${chips.map(([v,l])=>`<button data-v="${v}" class="${S.libf===v?"on":""}">${l}</button>`).join("")}</div>
+  <input id="lq" type="search" placeholder="Search, e.g. squat, skip, stretch" autocomplete="off" style="margin-top:8px"><div id="ll" style="margin-top:6px"></div></div>`;
+  const draw=()=>{const q=$("#lq").value.trim().toLowerCase();
+    const gs=groups.filter(g=>S.libf==="all"||g.id===S.libf).map(g=>({h:g.h,items:g.items.filter(x=>x.n.toLowerCase().includes(q))})).filter(g=>g.items.length);
+    $("#ll").innerHTML=gs.length?gs.map(g=>`<h3 style="margin:12px 0 2px">${esc(g.h)}</h3>`+g.items.map(x=>`<button class="ex exbtn" data-k="${x.k}" data-t="${esc(x.n)}"><b><span class="pl">▶</span>${esc(x.n)}</b>${EX[x.k].g?'<span class="muted">Gym</span>':""}</button>`).join("")).join(""):'<p class="muted">No exercise matches that.</p>';
+    $("#ll").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>openEx(b.dataset.t,[b.dataset.k]))};
+  $("#lbf").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.libf=b.dataset.v;$("#lbf").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));draw()});
   $("#lq").oninput=draw;draw();
 }
 
