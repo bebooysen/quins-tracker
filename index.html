@@ -56,6 +56,7 @@ th{font-size:12px;color:var(--t2)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--t);color:var(--s);padding:10px 14px;border-radius:10px;font-size:14px;display:none;max-width:90vw;z-index:9}
 .center{text-align:center;padding:36px 12px}
 tr.click{cursor:pointer}
+.exr{padding:9px 0;border-bottom:1px solid var(--line)}.exr:last-child{border:0}.exn{display:flex;flex-direction:column;font-size:14px}.exn .muted{font-size:12px}.exi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.exi input{padding:9px}
 .exbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--t);font:inherit;text-align:left;cursor:pointer}
 .exbtn b{font-weight:600}.exbtn .pl{color:var(--a);font-weight:700;margin-right:6px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:8}
@@ -650,7 +651,8 @@ function renderLog(app){
   const sess=maint?["A","Field","Other"]:["A","B","C","Field","Other"];
   if(!sess.includes(S.session)) S.session="A";
   const prog=["A","B","C"].includes(S.session);
-  const lifts=prog?list(ph.k,S.version,S.session).map(x=>x[0]):[];
+  const exs=prog?list(ph.k,S.version,S.session):[];
+  const lastOf=n=>{const a=(S.data.lifts||[]).filter(x=>x.ex===n);return a.length?a[a.length-1]:null};
   const thisWk=S.data.logs.filter(l=>wk(l.date)===wk(today())&&["A","B","C"].includes(l.session)).length;
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Strength sessions this week</span></div>
@@ -663,8 +665,9 @@ function renderLog(app){
   <label>Session</label>${seg("sS",sess,S.session,v=>v.length===1?(maint?"Strength":"Day "+v):v)}
   ${S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label>${seg("sV",["gym","home"],S.version,v=>v==="gym"?"Gym":"No gym")}`}
   <label>How hard was the session? (RPE 1–10)</label>${seg("sR",[1,2,3,4,5,6,7,8,9,10],null)}
-  ${prog?`<h3>Key lift</h3><select id="fL">${lifts.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
-  <div class="row"><div><label>Top set (kg / bag kg / s / cm)</label><input type="number" inputmode="decimal" step="0.5" id="fW"></div><div><label>Reps</label><input type="number" inputmode="numeric" id="fR"></div></div>`:""}
+  ${prog?`<h3>Your exercises</h3><p class="muted" style="margin:0 0 6px">Fill in your best (top) set for each exercise you did. Leave blank what you skipped.</p>
+  <div class="exl">${exs.map(([n,s],i)=>{const l=lastOf(n);return `<div class="exr"><div class="exn"><b>${esc(n)}</b><span class="muted">${esc(pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks))}${l?` · last: ${l.load??"–"}${l.reps!=null?" × "+l.reps:""}`:""}</span></div>
+  <div class="exi"><input type="number" inputmode="decimal" step="0.5" id="lw${i}" placeholder="${l&&l.load!=null?l.load:"kg/level"}" aria-label="${esc(n)} weight or level"><input type="number" inputmode="numeric" id="lr${i}" placeholder="${l&&l.reps!=null?l.reps:"reps/s"}" aria-label="${esc(n)} reps or seconds"></div></div>`}).join("")}</div>`:""}
   <h3>How do you feel? (1 bad – 5 great)</h3>
   <label>Sleep</label>${seg("sSl",[1,2,3,4,5],null)}
   <label>Soreness (1 very sore – 5 fresh)</label>${seg("sSo",[1,2,3,4,5],null)}
@@ -685,7 +688,7 @@ function renderLog(app){
     if(!mins||mins<5) return toast("Add how many minutes you trained");
     if(!pick.rpe) return toast("Tap how hard the session was (RPE)");
     const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim()};
-    if(prog){e.lift=$("#fL").value;e.load=num($("#fW").value);e.reps=num($("#fR").value)}
+    if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
     call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=e;toast("Session saved – well done");render();scrollTo(0,0)})
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
@@ -696,7 +699,7 @@ function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
   el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(l.session.length===1?"Day "+l.session:l.session)}</b> <span class="muted">${l.version==="home"?"no gym":"gym"}</span><br>
-  <span class="muted">${l.mins} min · RPE ${l.rpe}${l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):""}</span>${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
+  <span class="muted">${l.mins} min · RPE ${l.rpe}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<button class="ghost" data-id="${esc(l.id)}">Delete</button>`:""}</div>`).join("");
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sure?";return}
@@ -718,7 +721,8 @@ function renderProgress(app,d,own){
   const ws=weeks(d,8),cur=ws[7],prev=ws[6];
   const from=addDays(today(),-6),W=d.logs.filter(l=>l.date>=from&&l.sleep&&l.sore&&l.energy);
   const wl=W.length?(W.reduce((a,l)=>a+(l.sleep+l.sore+l.energy)/3,0)/W.length).toFixed(1):"–";
-  const lifts=[...new Set(d.logs.filter(l=>l.lift&&(l.load!=null||l.reps!=null)).map(l=>l.lift))];
+  const LH=(d.lifts||[]).concat(d.logs.filter(l=>l.lift&&(l.load!=null||l.reps!=null)&&!(d.lifts||[]).some(x=>x.log===l.id)).map(l=>({date:l.date,ex:l.lift,load:l.load,reps:l.reps}))).sort((a,b)=>a.date<b.date?-1:1);
+  const lifts=[...new Set(LH.map(x=>x.ex))].sort();
   if(!lifts.includes(S.lift)) S.lift=lifts[0]||null;
   const maxLoad=Math.max(1,...ws.map(w=>w.load));
   app.innerHTML=`${own?"":`<button class="link" id="bk">← Back to squad</button><h2 style="margin:8px 0 2px">${esc(d.name)}</h2><p class="muted" style="margin:0 0 10px">${esc(d.position)} · ${d.version==="home"?"No gym":"Gym"}</p>`}
@@ -728,11 +732,11 @@ function renderProgress(app,d,own){
   <div class="tile"><b>${ws.filter(w=>w.s>=3).length}/8</b><span>Weeks with 3+ sessions</span></div></div>
   <div class="card"><h2>Strength sessions per week</h2>${bars(ws.map(w=>({x:fmt(w.w),v:w.s})),Math.max(4,...ws.map(w=>w.s)),3)}<p class="muted">Dashed line = target of 3.</p></div>
   <div class="card"><h2>Weekly load (RPE × minutes)</h2>${bars(ws.map(w=>({x:fmt(w.w),v:w.load})),maxLoad)}<p class="muted">Avoid jumps of more than ~30% week to week.</p></div>
-  <div class="card"><h2>Key lift history</h2>${lifts.length?`<select id="lf">${lifts.map(l=>`<option ${l===S.lift?"selected":""}>${esc(l)}</option>`).join("")}</select><div id="lh"></div>`:'<p class="muted">Log a key lift to see it here.</p>'}</div>
+  <div class="card"><h2>Exercise history</h2>${lifts.length?`<select id="lf">${lifts.map(l=>`<option ${l===S.lift?"selected":""}>${esc(l)}</option>`).join("")}</select><div id="lh"></div>`:'<p class="muted">Log your exercises to see your weights and reps here.</p>'}</div>
   <div class="card"><h2>Recent sessions</h2><div id="rec"></div></div>`;
   if(!own) $("#bk").onclick=()=>{S.detail=null;render()};
-  const draw=()=>{const ls=d.logs.filter(l=>l.lift===S.lift).slice(-10).reverse();
-    $("#lh").innerHTML=`<table><thead><tr><th>Date</th><th class="num">Top set</th><th class="num">Reps</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.date)}</td><td class="num">${l.load??"–"}</td><td class="num">${l.reps??"–"}</td></tr>`).join("")}</tbody></table>`};
+  const draw=()=>{const ls=LH.filter(l=>l.ex===S.lift).slice(-12).reverse();
+    $("#lh").innerHTML=`<table><thead><tr><th>Date</th><th class="num">Weight / level</th><th class="num">Reps / secs</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.date)}</td><td class="num">${l.load??"–"}</td><td class="num">${l.reps??"–"}</td></tr>`).join("")}</tbody></table>`};
   if(lifts.length){draw();$("#lf").onchange=e=>{S.lift=e.target.value;draw()}}
   recent($("#rec"),d,own);
 }
