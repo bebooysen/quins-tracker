@@ -655,6 +655,7 @@ function renderLog(app){
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Strength sessions this week</span></div>
   <div class="tile"><b>${esc(S.data.name.split(" ")[0])}</b><span>${S.data.version==="home"?"No gym":"Gym"} · <button class="link" id="out">not you?</button></span></div></div>
+  ${S.saved?`<div class="card" style="border-color:var(--pk)"><h2>✓ Session saved</h2><p class="muted" style="margin:0">${esc(fmt(S.saved.date))} · ${esc(S.saved.session.length===1?"Day "+S.saved.session:S.saved.session)} · ${S.saved.mins} min · RPE ${S.saved.rpe}. Well done – see you next session.</p></div>`:""}
   ${S.data.hasRecovery?"":`<div class="card"><h2>Add a recovery word</h2><p class="muted">So you can reset your PIN yourself if you forget it.</p><input id="rcW" maxlength="40" placeholder="e.g. your pet's name or first school"><button class="btn" id="rcB">Save recovery word</button></div>`}
   <div class="card"><h2>Log a session</h2>
   <label>Date</label>${dateSelect("fD",14)}
@@ -671,6 +672,7 @@ function renderLog(app){
   <label>Notes (optional)</label><textarea id="fN" maxlength="300" rows="2"></textarea>
   <button class="btn" id="fB">Save session</button></div>
   <div class="card"><h2>Recent sessions</h2><div id="rec"></div></div>`;
+  S.saved=null;
   if($("#rcB")) $("#rcB").onclick=()=>{const w=$("#rcW").value;if(w.trim().length<3)return toast("At least 3 letters");$("#rcB").disabled=true;
     call("setRecovery",S.name,S.pin,w).then(d=>{S.data=d;toast("Recovery word saved");render()}).catch(e=>{$("#rcB").disabled=false;toast(e)})};
   $("#out").onclick=()=>{store.del("qn");store.del("qp");S.name=S.pin=S.data=null;render()};
@@ -685,7 +687,7 @@ function renderLog(app){
     const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim()};
     if(prog){e.lift=$("#fL").value;e.load=num($("#fW").value);e.reps=num($("#fR").value)}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
-    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;toast("Session saved – well done");render()})
+    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=e;toast("Session saved – well done");render();scrollTo(0,0)})
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
   recent($("#rec"),S.data,true);
@@ -858,12 +860,11 @@ function renderCoach(app){
   const hit=ps.filter(p=>p.sessions>=3).length;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${hit}/${ps.length}</b><span>Hit 3 sessions this week</span></div><div class="tile"><b>${ps.filter(p=>p.flags.length).length}</b><span>Players with a flag</span></div></div>
   <div class="card"><h2>Squad this week <button class="ghost" id="rf" style="float:right">Refresh</button></h2>
-  <div class="scroll"><table><thead><tr><th>Player</th><th class="num">Sess.</th><th class="num">Load</th><th class="num">Well.</th><th>Last</th><th>Flags</th></tr></thead><tbody>
-  ${ps.map(p=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.position)} · ${p.version==="home"?"no gym":"gym"}</span></td>
+  <div class="scroll"><table><thead><tr><th>Player</th><th class="num">Sessions</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>
+  ${ps.map(p=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span><div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div></td>
   <td class="num">${p.sessions}/3</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
-  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td><td>${p.last?fmt(p.last):"–"}</td>
-  <td>${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</td></tr>`).join("")}
-  </tbody></table></div><p class="muted">Tap a player for her full history. All raw data is in the Google Sheet.</p></div>`;
+  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td></tr>`).join("")}
+  </tbody></table></div><p class="muted">Sessions = strength sessions this week (target 3). Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a player for her full history.</p></div>`;
   $("#rf").onclick=()=>{$("#rf").disabled=true;call("coachData",S.coachPin).then(d=>{S.coach=d;render()}).catch(e=>toast(e))};
   app.querySelectorAll("tr[data-n]").forEach(tr=>tr.onclick=()=>{
     const n=tr.dataset.n;app.innerHTML='<p class="center muted">Loading…</p>';
