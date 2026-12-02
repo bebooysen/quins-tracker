@@ -823,14 +823,17 @@ function openEx(title,keys){
    <div class="anim"></div><div class="cap"></div>
    <div class="ctl"><button data-c="pp">⏸ Pause</button><button data-c="next">Next step ›</button><button data-c="slow" class="${SPEED!==1?"on":""}">🐢 Slow</button></div>
    <ul class="cues">${EX[k].cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
-   <div class="vid" data-k="${k}"><a class="vbtn2" href="${esc(ytUrl(EX[k].n))}" target="_blank" rel="noopener">▶ Find example videos on YouTube <small>(uses data)</small></a></div></div>`).join("")}
+   <div class="vid" data-k="${k}"><a class="vbtn2" href="${esc(ytUrl(EX[k].n))}" target="_blank" rel="noopener">▶ Watch example videos on YouTube <small>(uses data)</small></a></div></div>`).join("")}
    <p class="hint">Darker arm and leg = the side closest to you. Use "Next step" to go through it one position at a time.</p></div>`;
   document.body.appendChild(ov);
   const stops=keys.map((k,i)=>playEx(ov.querySelector("#bk"+i),EX[k]));
   const onKey=e=>{if(e.key==="Escape")closeEx()};document.addEventListener("keydown",onKey);
   openEx.stop=()=>{stops.forEach(s=>s());document.removeEventListener("keydown",onKey);ov.remove()};
   ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))closeEx()};
-  loadVideos().then(v=>{if(!ov.isConnected)return;ov.querySelectorAll(".vid").forEach(d=>{const u=v[d.dataset.k];if(u&&/^https:\/\//.test(u))d.insertAdjacentHTML("afterbegin",`<a class="btn vbtn" href="${esc(u)}" target="_blank" rel="noopener">▶ Watch coach video <small>(uses data)</small></a>`)})});
+  loadVideos().then(v=>{if(!ov.isConnected)return;ov.querySelectorAll(".vid").forEach(d=>{const u=v[d.dataset.k];if(!u||!/^https:\/\//.test(u))return;
+    const search=/youtube\.com\/results/.test(u);
+    d.innerHTML=search?`<a class="vbtn2" href="${esc(u)}" target="_blank" rel="noopener">▶ Watch example videos on YouTube <small>(uses data)</small></a>`
+      :`<a class="btn vbtn" href="${esc(u)}" target="_blank" rel="noopener">▶ Watch the video <small>(uses data)</small></a>`})});
 }
 function renderLibrary(app){
   const vers=S.data.version==="home"?["home"]:["gym","home"],ok=new Set();
