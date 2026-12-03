@@ -61,6 +61,7 @@ tr.click{cursor:pointer}
 .hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
+.pbs .dn{color:#1f7a3d}.cyc{margin-top:14px;padding:10px 12px;border-radius:12px;background:#fff0f7;border:1px solid #f6c6e0}.cyc span{display:block;font-size:13px;color:var(--t2);margin:2px 0 8px}
 .done{border-color:var(--pk);background:linear-gradient(180deg,#fff0f8,#fff 55%)}.pbs{margin:8px 0 0;padding-left:0;list-style:none;font-weight:600}.pbs li{padding:3px 0}
 .shot{margin-top:10px;border-radius:12px;overflow:hidden;background:#2a234d}.shot img{display:block;width:100%;height:auto}.camb{cursor:pointer;display:inline-flex;align-items:center}
 .mood button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px}.mood span{font-size:22px}.mood small{font-size:10px}
@@ -821,7 +822,8 @@ function render(){
 
 /* --- Login / register --- */
 const POS=["Prop","Hooker","Lock","Flanker","No. 8","Scrumhalf","Flyhalf","Centre","Wing","Fullback","Utility"];
-function signedIn(n,p,d){S.name=n;S.pin=p;store.set("qn",n);store.set("qp",p);S.data=d;S.version=d.version;S.tab="log";render()}
+function syncWhy(){const w=store.get("qwhy");if(w&&S.data&&!S.data.why)call("setWhy",S.name,S.pin,w).then(d=>{S.data=d}).catch(()=>{})}
+function signedIn(n,p,d){S.name=n;S.pin=p;store.set("qn",n);store.set("qp",p);S.data=d;S.version=d.version;S.tab="log";render();syncWhy()}
 function renderLogin(app){
   const reg=S.reg;
   app.innerHTML=`<div class="card"><div class="seg" id="lgT" style="margin-bottom:6px"><button data-v="in" class="${reg?"":"on"}">Sign in</button><button data-v="reg" class="${reg?"on":""}">New player</button></div>
@@ -946,7 +948,12 @@ function renderLog(app){
     if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
     const pbs=findPBs(e.lifts);
-    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=Object.assign({},e,{name:S.data.name,pbs,msg:cheer(Object.assign({name:S.data.name},e),pbs)});S.shPhoto=null;render();scrollTo(0,0)})
+    const did=[];did.push("Mindset minute");
+    if(prog)did.push(`${(e.lifts||[]).length}/${exs.length} exercises`+((e.lifts||[]).length===exs.length?" – all done":""));
+    if(RB&&e.run)did.push("Running – "+RB.r.toLowerCase());
+    if(desc&&ds)did.push(ds.length>60?ds.slice(0,57)+"…":ds);
+    did.push("Cool-down");
+    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=Object.assign({},e,{name:S.data.name,pbs,did,msg:cheer(Object.assign({name:S.data.name},e),pbs)});S.shPhoto=null;render();scrollTo(0,0)})
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
   $("#fC").onchange=()=>$(".cool").classList.remove("need");
@@ -958,10 +965,11 @@ function renderLog(app){
 /* --- Mindset minute --- */
 function mindToday(){const n=Math.max(0,between(MIND_START,today()));return {n,m:MIND[n%MIND.length]}}
 const MOODS=[["😣","Struggling"],["😕","Low"],["😐","Okay"],["🙂","Good"],["🔥","Fired up"]];
+const whyOf=()=>(S.data&&S.data.why)||store.get("qwhy")||"";
 const mindDone=d=>(S.data&&S.data.mind||[]).find(x=>x.date===d);
 function mindStreak(){let s=0,d=today();if(!mindDone(d))d=addDays(d,-1);while(mindDone(d)){s++;d=addDays(d,-1)}return s}
 function mindCard(){
-  const {n,m}=mindToday(),done=mindDone(today()),why=store.get("qwhy"),st=mindStreak();
+  const {n,m}=mindToday(),done=mindDone(today()),why=whyOf(),st=mindStreak();
   return `<div class="card mind" id="mindCard"><div class="mh"><span>🧠 Mindset minute · Day ${n+1}</span><span class="pill">${esc(m[0])}</span></div>
   <p class="mq">${esc(m[1])}</p><p class="muted" style="margin:6px 0 0"><b>Think about it:</b> ${esc(m[2])}</p>
   ${why?`<div class="why"><b>My why:</b> ${esc(why)}</div>`:""}
@@ -971,14 +979,15 @@ function bindMind(){
   if($("#mGo"))$("#mGo").onclick=()=>openMind();
   $("#mWhy").onclick=()=>{
     const ov=document.createElement("div");ov.className="ov";
-    ov.innerHTML=`<div class="sheet"><div class="sh"><b>My why</b><button class="x" aria-label="Close">✕</button></div><p class="muted">Why do you play? Who are you doing it for? What do you want this season to mean? <b>Private:</b> this stays on your phone – coaches can't see it.</p>
-    <textarea id="wT" rows="4" maxlength="300">${esc(store.get("qwhy")||"")}</textarea><button class="btn" id="wB">Save my why</button></div>`;
+    ov.innerHTML=`<div class="sheet"><div class="sh"><b>My why</b><button class="x" aria-label="Close">✕</button></div><p class="muted">Why do you play? Who are you doing it for? What do you want this season to mean?</p><p class="hint"><b>Private:</b> only Coach Bevan (head S&amp;C coach) can see your why. It isn't shown to other coaches or players.</p>
+    <textarea id="wT" rows="4" maxlength="300">${esc(whyOf())}</textarea><button class="btn" id="wB">Save my why</button></div>`;
     document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))ov.remove()};
-    $("#wB").onclick=()=>{const v=$("#wT").value.trim();v?store.set("qwhy",v):store.del("qwhy");ov.remove();render()};
+    $("#wB").onclick=()=>{const v=$("#wT").value.trim(),b=$("#wB");b.disabled=true;b.textContent="Saving…";
+      call("setWhy",S.name,S.pin,v).then(d=>{S.data=d;v?store.set("qwhy",v):store.del("qwhy");ov.remove();render();toast("Your why is saved")}).catch(e=>{b.disabled=false;b.textContent="Save my why";toast(e)})};
   };
 }
 function openMind(after){
-  const {n,m}=mindToday(),why=store.get("qwhy");
+  const {n,m}=mindToday(),why=whyOf();
   const ov=document.createElement("div");ov.className="ov";
   ov.innerHTML=`<div class="sheet"><div class="sh"><b>🧠 Mindset minute</b><button class="x" aria-label="Close">✕</button></div>
   ${after?`<p class="hint" style="margin-top:0">Take your mindset minute first – then your session saves.</p>`:""}
@@ -1000,11 +1009,14 @@ function openMind(after){
       bw.style.textAlign="left";
       bw.innerHTML=`<label>How is your mindset today?</label><div class="seg mood" id="mR">${MOODS.map(([e,l],i)=>`<button data-v="${i+1}"><span>${e}</span><small>${l}</small></button>`).join("")}</div>
       <label>Your answer <span class="muted">(optional – shared with your coaches)</span></label><textarea id="mA" rows="3" maxlength="400" placeholder="A sentence or two is enough"></textarea>
-      <p class="muted" style="font-size:12px;margin:4px 0 0">Your coaches see your mindset rating and this answer so they can support you. Your "why" stays private.</p>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">Your coaches see your mindset rating and this answer so they can support you.</p>
+      <div class="cyc"><b>Quick cycle check 🌸</b><span>On your period today? It helps us read your energy and soreness properly – no big deal either way.</span>
+      <div class="seg" id="mP"><button data-v="Yes">Yes 🌸</button><button data-v="No">No</button><button data-v="Rather not say">Rather not say</button></div></div>
       <button class="btn" id="mD">Done ✓</button>`;
-      let r=0;bw.querySelectorAll("#mR button").forEach(b=>b.onclick=()=>{r=+b.dataset.v;bw.querySelectorAll("#mR button").forEach(x=>x.classList.toggle("on",x===b))});
-      bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
-        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim()}).then(dd=>{S.data=dd;close();
+      let r=0,pr="";bw.querySelectorAll("#mP button").forEach(b=>b.onclick=()=>{pr=b.dataset.v;bw.querySelectorAll("#mP button").forEach(x=>x.classList.toggle("on",x===b))});
+      bw.querySelectorAll("#mR button").forEach(b=>b.onclick=()=>{r=+b.dataset.v;bw.querySelectorAll("#mR button").forEach(x=>x.classList.toggle("on",x===b))});
+      bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");if(!pr)return toast("One quick tap on the cycle check 🌸");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
+        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim(),period:pr}).then(dd=>{S.data=dd;close();
           if(after)after();else{render();toast(r<=2?"Thanks for being honest – your coaches are here for you":"Mindset minute done – go get it")}})
         .catch(err=>{d.disabled=false;d.textContent="Done ✓";toast(err)})};
     },t));
@@ -1040,11 +1052,12 @@ function shareCanvas(sv,photo){
   const logo=$(".brand img");if(logo&&logo.complete){try{x.drawImage(logo,56,48,83,150)}catch(e){}}
   x.fillStyle="#fff";x.font="800 58px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";x.fillText("QUINS LADIES",160,118);
   x.font="600 30px system-ui,sans-serif";x.fillStyle="#e8c4dd";x.fillText("STRENGTH & CONDITIONING",162,162);
-  let y=H-(sv.pbs.length?600:520);
+  let y=H-(500+((sv.did||[]).length+Math.min(3,sv.pbs.length))*47);
   const wrap=(txt,size,weight,col,maxW,lh)=>{x.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;x.fillStyle=col;let line="";txt.split(" ").forEach(w=>{const tt=line?line+" "+w:w;if(x.measureText(tt).width>maxW&&line){x.fillText(line,64,y);y+=lh;line=w}else line=tt});if(line){x.fillText(line,64,y);y+=lh}};
-  wrap(sv.pbs.length?"NEW PERSONAL BEST 🏆":"SESSION DONE ✓",76,900,"#fff",W-128,86);
+  wrap(sv.pbs.length?"NEW PERSONAL BEST 🏆":"SESSION COMPLETE ✓",76,900,"#fff",W-128,86);
   wrap(`${sv.name} · ${sessName(sv.session)}${sv.run?" + running":""}`,40,700,"#f9d3e8",W-128,52);
   wrap(`${fmtLong(sv.date)} · ${sv.mins} min · RPE ${sv.rpe}${sv.kcal!=null?` · ${sv.kcal} kcal`:""}`,32,500,"#e6e1f5",W-128,56);
+  y+=6;(sv.did||[]).forEach(dn=>wrap("✓ "+dn,34,700,"#c9f2d4",W-128,46));
   sv.pbs.slice(0,3).forEach(pb=>wrap("🏆 "+pb,34,700,"#fff",W-128,48));
   y+=10;wrap("“"+sv.msg+"”",36,600,"#ffffff",W-128,48);
   x.font="700 30px system-ui,sans-serif";x.fillStyle="#e8409f";x.fillText("#QuinsLadies",64,H-56);
@@ -1052,9 +1065,9 @@ function shareCanvas(sv,photo){
 }
 function savedCard(){
   const sv=S.saved;if(!sv)return "";
-  return `<div class="card done"><h2>${sv.pbs.length?"🏆 New personal best!":"✓ Session saved"}</h2>
+  return `<div class="card done"><h2>${sv.pbs.length?"🏆 New personal best!":"✓ Session complete"}</h2>
   <p class="mq" style="margin-top:2px">${esc(sv.msg)}</p>
-  ${sv.pbs.length?`<ul class="pbs">${sv.pbs.map(p=>`<li>🏆 ${esc(p)}</li>`).join("")}</ul>`:""}
+  <ul class="pbs">${(sv.did||[]).map(x=>`<li class="dn">✓ ${esc(x)}</li>`).join("")}${sv.pbs.map(p=>`<li>🏆 ${esc(p)}</li>`).join("")}</ul>
   <p class="muted" style="margin:6px 0 0">${esc(fmt(sv.date))} · ${esc(sessName(sv.session))} · ${sv.mins} min · RPE ${sv.rpe}</p>
   <div class="shot"><img id="shImg" alt="Your session picture"></div>
   <div class="mb"><label class="ghost camb">📸 ${S.shPhoto?"New photo":"Add a photo"}<input type="file" accept="image/*" id="shIn" hidden></label><button class="btn" id="shGo">Share to WhatsApp</button><button class="ghost" id="shX">Close</button></div>
@@ -1083,7 +1096,7 @@ function openList(g){
 function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
-  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.run?"🏃 running · ":""}${l.cool?"✓ cooled down":""}</span><br>
+  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.run?"🏃 running · ":""}${l.period==="Yes"?"🌸 · ":""}${l.cool?"✓ cooled down":""}</span><br>
   <span class="muted">${l.mins} min · RPE ${l.rpe}${l.kcal!=null?" · "+l.kcal+" kcal":""}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.desc?`<br><span class="muted">${esc(l.desc)}</span>`:""}${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<button class="ghost" data-id="${esc(l.id)}">Delete</button>`:""}</div>`).join("");
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
@@ -1283,7 +1296,7 @@ function renderDetail(app){
   const a=document.createElement("div"),b=document.createElement("div"),c=document.createElement("div");app.innerHTML="";app.append(a,b,c);
   renderProgress(a,S.detail,false);renderTests(b,S.detail,false);
   const ms=(S.detail.mind||[]).slice().reverse().slice(0,14);
-  const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}</span>${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">Her "why" stays private on her phone.</p>`;
+  const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}${x.period==="Yes"?" · 🌸 period":""}</span>${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">🌸 = on her period that day. Her "why" is not shown here.</p>`;
   b.after(mc);
   c.innerHTML=`<div class="card"><h2>Forgotten PIN</h2><p class="muted">Clears ${esc(S.detail.name)}'s PIN. She types a new 4-number PIN the next time she signs in.</p><button class="btn" id="rsB">Reset her PIN</button></div>`;
   const rb=c.querySelector("#rsB");
@@ -1294,7 +1307,7 @@ function renderDetail(app){
 for(const n in RUNMAP)if(!MAPX[n])MAPX[n]=[RUNMAP[n]];
 /* --- Boot --- */
 if(S.name&&S.pin){
-  call("login",S.name,S.pin).then(d=>{S.data=d;S.version=d.version;render()}).catch(()=>{store.del("qp");S.pin=null;render()});
+  call("login",S.name,S.pin).then(d=>{S.data=d;S.version=d.version;render();syncWhy()}).catch(()=>{store.del("qp");S.pin=null;render()});
 }else render();
 }
 </script>
