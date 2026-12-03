@@ -56,7 +56,9 @@ th{font-size:12px;color:var(--t2)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--t);color:var(--s);padding:10px 14px;border-radius:10px;font-size:14px;display:none;max-width:90vw;z-index:9}
 .center{text-align:center;padding:36px 12px}
 tr.click{cursor:pointer}
-.exr{padding:9px 0;border-bottom:1px solid var(--line)}.exr:last-child{border:0}.exn{display:flex;flex-direction:column;font-size:14px}.exn .muted{font-size:12px}.exi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.exi input{padding:9px}
+.exr{padding:9px 0;border-bottom:1px solid var(--line)}.exr:last-child{border:0}.exn{display:flex;flex-direction:column;font-size:14px}.exn .muted{font-size:12px}.exi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.exi input{padding:9px;margin-top:2px}.mini{display:block;margin:0;font-size:11px;font-weight:600;color:var(--t2);text-transform:none;letter-spacing:0}
+.exlink{all:unset;cursor:pointer;font-weight:700;color:var(--t)}.exlink .pl{color:var(--a);margin-right:6px}
+.hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
 .cool{margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px}.cool.need{border-color:#e8409f;background:#fde7f2}
@@ -808,9 +810,9 @@ function renderLog(app){
   <label>Session</label>${seg("sS",sess,S.session,v=>v.length===1?(maint?"Strength":"Day "+v):v)}
   ${S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label>${seg("sV",["gym","home"],S.version,v=>v==="gym"?"Gym":"No gym")}`}
   <label>How hard was the session? (RPE 1–10)</label>${seg("sR",[1,2,3,4,5,6,7,8,9,10],null)}
-  ${prog?`<h3>Your exercises</h3><p class="muted" style="margin:0 0 6px">Fill in your best (top) set for each exercise you did. Leave blank what you skipped.</p>
-  <div class="exl">${exs.map(([n,s],i)=>{const l=lastOf(n);return `<div class="exr"><div class="exn"><b>${esc(n)}</b><span class="muted">${esc(pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks))}${l?` · last: ${l.load??"–"}${l.reps!=null?" × "+l.reps:""}`:""}</span></div>
-  <div class="exi"><input type="number" inputmode="decimal" step="0.5" id="lw${i}" placeholder="${l&&l.load!=null?l.load:"kg/level"}" aria-label="${esc(n)} weight or level"><input type="number" inputmode="numeric" id="lr${i}" placeholder="${l&&l.reps!=null?l.reps:"reps/s"}" aria-label="${esc(n)} reps or seconds"></div></div>`}).join("")}</div>`:""}
+  ${prog?`<h3>Your exercises</h3><div class="hint"><b>How to fill it in:</b> for each exercise you did, enter your best set.<br><b>kg</b> = the weight you used (dumbbell, bar or your backpack – weigh the backpack on a bathroom scale). Bodyweight only? Leave kg empty.<br><b>Reps / secs</b> = how many reps, or seconds for holds like planks.<br>Skipped an exercise? Leave both empty. Tap <b>▶</b> to see how it's done.</div>
+  <div class="exl">${exs.map(([n,s],i)=>{const l=lastOf(n);return `<div class="exr"><div class="exn">${keysFor(n).length?`<button class="exlink" type="button" data-x="${esc(n)}"><span class="pl">▶</span>${esc(n)}</button>`:`<b>${esc(n)}</b>`}<span class="muted">${esc(pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks))}${l?` · last: ${l.load??"–"}${l.reps!=null?" × "+l.reps:""}`:""}</span></div>
+  <div class="exi"><label class="mini">kg<input type="number" inputmode="decimal" step="0.5" id="lw${i}" placeholder="${l&&l.load!=null?l.load:"kg"}" aria-label="${esc(n)} kg"></label><label class="mini">Reps / secs<input type="number" inputmode="numeric" id="lr${i}" placeholder="${l&&l.reps!=null?l.reps:"reps"}" aria-label="${esc(n)} reps or seconds"></label></div></div>`}).join("")}</div>`:""}
   <h3>How do you feel? (1 bad – 5 great)</h3>
   <label>Sleep</label>${seg("sSl",[1,2,3,4,5],null)}
   <label>Soreness (1 very sore – 5 fresh)</label>${seg("sSo",[1,2,3,4,5],null)}
@@ -840,6 +842,7 @@ function renderLog(app){
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
   $("#fC").onchange=()=>$(".cool").classList.remove("need");
+  app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>openEx(b.dataset.x,keysFor(b.dataset.x)));
   $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
 }
