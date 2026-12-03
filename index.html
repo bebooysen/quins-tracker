@@ -1025,15 +1025,20 @@ function renderCoach(app){
     $("#cb").onclick=go;
     return;
   }
-  const ps=S.coach.players.slice().sort((a,b)=>b.flags.length-a.flags.length||a.name.localeCompare(b.name));
+  const isC=p=>String(p.position).toLowerCase()==="coach";
+  const all=S.coach.players.slice().sort((a,b)=>b.flags.length-a.flags.length||a.name.localeCompare(b.name));
+  const ps=all.filter(p=>!isC(p)),cs=all.filter(isC).sort((a,b)=>a.name.localeCompare(b.name));
   const hit=ps.filter(p=>p.sessions>=3).length;
-  app.innerHTML=`<div class="tiles"><div class="tile"><b>${hit}/${ps.length}</b><span>Hit 3 sessions this week</span></div><div class="tile"><b>${ps.filter(p=>p.flags.length).length}</b><span>Players with a flag</span></div></div>
-  <div class="card"><h2>Squad this week <button class="ghost" id="rf" style="float:right">Refresh</button></h2>
-  <div class="scroll"><table><thead><tr><th>Player</th><th class="num">Sessions</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>
-  ${ps.map(p=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span><div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div></td>
+  const row=(p,coach)=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${coach?"Coach":esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span>${coach?"":`<div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div>`}</td>
   <td class="num">${p.sessions}/3</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
-  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td></tr>`).join("")}
-  </tbody></table></div><p class="muted">Sessions = strength sessions this week (target 3). Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a player for her full history.</p></div>`;
+  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td></tr>`;
+  const head='<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Sessions</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>';
+  app.innerHTML=`<div class="tiles"><div class="tile"><b>${hit}/${ps.length}</b><span>Players hit 3 sessions this week</span></div><div class="tile"><b>${ps.filter(p=>p.flags.length).length}</b><span>Players with a flag</span></div></div>
+  <div class="card"><h2>Squad this week <button class="ghost" id="rf" style="float:right">Refresh</button></h2>
+  ${ps.length?head+ps.map(p=>row(p,0)).join("")+"</tbody></table></div>":'<p class="muted">No players have registered yet.</p>'}
+  <p class="muted">Players only – coaches are listed separately below. Sessions = strength sessions this week (target 3). Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a name for the full history.</p></div>
+  ${cs.length?`<div class="card"><h2>Coaches – leading by example</h2>${head}${cs.map(p=>row(p,1)).join("")}</tbody></table></div>
+  <p class="muted">Not counted in any squad numbers. To mark someone as a coach, set their Position to "Coach" in the Players tab of the Sheet.</p></div>`:""}`;
   $("#rf").onclick=()=>{$("#rf").disabled=true;call("coachData",S.coachPin).then(d=>{S.coach=d;render()}).catch(e=>toast(e))};
   app.querySelectorAll("tr[data-n]").forEach(tr=>tr.onclick=()=>{
     const n=tr.dataset.n;app.innerHTML='<p class="center muted">Loading…</p>';
