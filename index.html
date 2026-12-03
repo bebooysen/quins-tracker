@@ -61,6 +61,7 @@ tr.click{cursor:pointer}
 .hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
+.sgrp>span{display:block;font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}.sgrp>span:first-child{margin-top:0}
 .cool{margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px}.cool.need{border-color:#e8409f;background:#fde7f2}
 .chk{display:flex;gap:10px;align-items:center;margin:0;font-weight:600;color:var(--t)}.chk input{width:22px;height:22px;margin:0;flex:none}
 .exbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--t);font:inherit;text-align:left;cursor:pointer}
@@ -583,6 +584,21 @@ sl_hop:{n:"SL hops (single-leg hops)",tag:"saq",cues:["Stand on one leg, other f
   caps:["Load on one leg","Hop forward","Stick the landing – then hop again"],
   k:[{x:70,torso:152,thL:40,shL:-22,fL:90,thR:20,shR:-75,fR:20,uaR:-40,faR:-20,uaL:-40,faL:-20,d:0.5,hold:0.1},{x:105,lift:12,torso:170,thL:-8,shL:-10,fL:40,thR:30,shR:-70,fR:20,uaR:75,faR:100,uaL:75,faL:100,d:0.4,hold:0.02},
      {x:140,torso:150,thL:44,shL:-22,fL:90,thR:20,shR:-75,fR:20,uaR:40,faR:70,uaL:40,faL:70,d:1.1,hold:1.1}]},
+/* ---------- running (fitness) ---------- */
+wall_drill:{n:"Wall drill (knee drive)",tag:"run",props:[{t:"rect",x:148,y:22,w:8,h:100,fill:"var(--s2)",back:1,fo:0}],cues:["Lean into a wall, body in a straight line from head to heel","Drive one knee up fast, toes pulled up","Punch it back down under your hips as the other knee comes up"],
+  caps:["Lean into the wall – straight line","Right knee drives up, toes up","Punch it down – left knee drives up"],
+  k:[{x:100,hy:80,torso:135,aR:[69,113],aL:[67,113],fR:25,fL:25,kpR:[1,-0.3,0.2],kpL:[1,-0.3,-0.2],hR:[147,62],hL:[147,62],d:0.8,hold:0.3},
+     {x:100,hy:80,torso:135,aR:[118,104],aL:[67,113],fR:150,fL:25,kpR:[1,-0.6,0.2],kpL:[1,-0.3,-0.2],hR:[147,62],hL:[147,62],d:0.45,hold:0.35},
+     {x:100,hy:80,torso:135,aL:[118,104],aR:[67,113],fL:150,fR:25,kpL:[1,-0.6,-0.2],kpR:[1,-0.3,0.2],hR:[147,62],hL:[147,62],d:0.45,hold:0.35}]},
+accel:{n:"Acceleration (sprint start)",tag:"run",cues:["Lean forward from the ankles, body in a straight line","Push hard into the ground behind you – big piston knee drive","Powerful arms, low heel recovery for the first 3–4 steps"],
+  caps:["Push off the left – right knee drives","Push off the right – left knee drives"],
+  k:[{torso:138,head:8,lift:3,thR:72,shR:18,fR:110,thL:-42,shL:-46,fL:25,uaL:70,faL:140,uaR:-62,faR:20,d:0.32,hold:0.03},{torso:138,head:8,lift:3,thL:72,shL:18,fL:110,thR:-42,shR:-46,fR:25,uaR:70,faR:140,uaL:-62,faL:20,d:0.32,hold:0.03}]},
+sprint_run:{n:"Sprinting (top speed)",tag:"run",cues:["Run tall – hips high, slight forward lean","Knee up in front, heel comes up under the backside","Relaxed face and shoulders, arms drive cheek to hip"],
+  caps:["Right knee up, left leg pushes off","Left knee up, right leg pushes off"],
+  k:[{torso:174,lift:6,thR:68,shR:-15,fR:120,thL:-25,shL:-40,fL:30,uaL:55,faL:125,uaR:-45,faR:35,d:0.26,hold:0.02},{torso:174,lift:6,thL:68,shL:-15,fL:120,thR:-25,shR:-40,fR:30,uaR:55,faR:125,uaL:-45,faL:35,d:0.26,hold:0.02}]},
+easy_run:{n:"Easy run / tempo",tag:"run",cues:["Relaxed and tall, short easy strides","Land under your hips, not out in front","Easy pace = you can still talk"],
+  caps:["Easy stride","Easy stride"],
+  k:[{torso:176,lift:2,thR:28,shR:8,fR:95,thL:-18,shL:-55,fL:40,uaL:35,faL:110,uaR:-30,faR:80,d:0.38,hold:0.03},{torso:176,lift:2,thL:28,shL:8,fL:95,thR:-18,shR:-55,fR:40,uaR:35,faR:110,uaL:-30,faL:80,d:0.38,hold:0.03}]},
 /* ---------- static cool-down ---------- */
 quad_stretch:{n:"Quad stretch (ankle to bum)",tag:"cool",cues:["Stand on one leg, pull the other heel to your backside","Knees together, hips pushed slightly forward","Hold 30 seconds each leg – breathe slowly"],
   caps:["Stand tall","Right heel to the backside – hold 30 s","Stand tall","Left heel to the backside – hold 30 s"],
@@ -669,6 +685,23 @@ WARM.forEach(g=>g.items.forEach(([n,k])=>{if(k&&!MAPX[n])MAPX[n]=[k]}));
 const P1_START="2026-12-07",P2_START="2027-01-04",MAINT_START="2027-01-25";
 const TESTS=[["broad","Broad jump","cm",1],["hopL","SL hop – left","cm",1],["hopR","SL hop – right","cm",1],["sprint10","10 m sprint","s",0],["pushups","Push-ups in 60 s","reps",1],["plank","Prone plank","s",1],["sideL","Side plank – left","s",1],["sideR","Side plank – right","s",1],["squat","Back squat 3RM (gym)","kg",1],["bench","Bench 3RM (gym)","kg",1],["trap","Trap-bar 3RM (gym)","kg",1]];
 const DAYS={A:"Day A – Lower strength + anti-extension",B:"Day B – Upper strength + contact prep",C:"Day C – Athletic power + rugby core"};
+const RUNS=["Mechanics","Sprints","Endurance"];
+const RUNT={Mechanics:"Running mechanics",Sprints:"Sprints – speed",Endurance:"Endurance – running fitness"};
+const FIT={
+ p1:{Mechanics:{note:"Technique, not fitness. Do it before a strength session if you like. Walk back between reps.",l:[["Team warm-up","~15 min"],["Wall drill (knee drive)","3×5/leg"],["A skips","3×20 m"],["B skips","3×20 m"],["High knees","2×20 m"],["Butt kicks","2×20 m"],["Pogo jumps / hops","2×10"],["Build-up runs (50% → 80%)","4×60 m / 5×60 m / 3×60 m / 6×60 m"]]},
+     Sprints:{note:"Fresh legs and 100% effort. Full rest: walk back, then 60–90 s. Stop when you start slowing down.",l:[["Team warm-up","~15 min"],["Acceleration from a standing start","6×10 m / 6×15 m / 4×10 m / 8×15 m"],["Flying sprint (20 m build-up)","3×20 m / 4×20 m / 2×20 m / 4×20 m"],["Swerve run (curve at speed)","2×30 m each way"]]},
+     Endurance:{note:"Easy = you can still talk. It's hot in December – run early or late and drink water.",l:[["Easy continuous run","20 min / 25 min / 20 min / 30 min"],["Tempo strides (70%), walk 100 m back","6×100 m / 8×100 m / 6×100 m / 10×100 m"]]}},
+ p2:{Mechanics:{note:"Sharper and quicker than Phase 1. Walk back between reps.",l:[["Team warm-up","~15 min"],["Wall drill (knee drive)","3×5/leg, fast switches"],["A skips","2×20 m"],["B skips","2×20 m"],["Falling start to 10 m","4 / 5 / 6"],["5-10-5 shuttle (change of direction)","4 / 5 / 6"],["Build-up runs (60% → 90%)","5×60 m"]]},
+     Sprints:{note:"100% effort. Full rest between single sprints; repeated sprints are meant to be tough.",l:[["Team warm-up","~15 min"],["Acceleration from rugby stance","6×15 m / 6×20 m / 8×20 m"],["Flying sprint (20 m build-up)","4×30 m / 4×30 m / 5×30 m"],["Repeated sprints – 20 m every 20 s, 3 min between sets","1×6 / 2×6 / 2×8"]]},
+     Endurance:{note:"Rugby fitness: hard bursts with short rests. Drink water.",l:[["Team warm-up","~15 min"],["15 s run / 15 s walk","2×8 min / 3×8 min / 3×10 min"],["Rugby shuttles 5-10-15-20 m, 60 s rest","4 / 5 / 6"],["Tempo strides (75%), walk 100 m back","10×100 m / 12×100 m / 14×100 m"]]}},
+ maint:{Mechanics:{note:"In-season: 10 min before a field session.",l:[["A skips","2×20 m"],["B skips","2×20 m"],["Build-up runs (60% → 90%)","3×60 m"]]},
+     Sprints:{note:"Early in the week, at least 2 days before a match.",l:[["Team warm-up","~15 min"],["Acceleration from rugby stance","4×10 m"],["Flying sprint (20 m build-up)","3×20 m"]]},
+     Endurance:{note:"Team field training covers most of your fitness in-season. Only do this if you missed a field session.",l:[["Tempo strides (70%), walk 100 m back","8×100 m"]]}}
+};
+const RUNMAP={"Wall drill (knee drive)":"wall_drill","Acceleration from a standing start":"accel","Acceleration from rugby stance":"accel","Falling start to 10 m":"accel","Repeated sprints – 20 m every 20 s, 3 min between sets":"accel",
+ "Flying sprint (20 m build-up)":"sprint_run","Swerve run (curve at speed)":"sprint_run","Build-up runs (50% → 80%)":"sprint_run","Build-up runs (60% → 90%)":"sprint_run","5-10-5 shuttle (change of direction)":"sprint_run","Rugby shuttles 5-10-15-20 m, 60 s rest":"sprint_run",
+ "Easy continuous run":"easy_run","Tempo strides (70%), walk 100 m back":"easy_run","Tempo strides (75%), walk 100 m back":"easy_run","15 s run / 15 s walk":"easy_run"};
+const sessName=v=>v.length===1?"Day "+v:RUNS.includes(v)?"Run: "+v.toLowerCase():v;
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -793,23 +826,29 @@ function renderLogin(app){
 /* --- Log --- */
 function renderLog(app){
   const ph=phaseFor(today()),maint=ph.k==="maint";
-  const sess=maint?["A","Field","Other"]:["A","B","C","Field","Other"];
+  const strg=maint?["A"]:["A","B","C"],sess=strg.concat(RUNS,["Field","Other"]);
   if(!sess.includes(S.session)) S.session="A";
-  const prog=["A","B","C"].includes(S.session);
+  const prog=["A","B","C"].includes(S.session),run=RUNS.includes(S.session),desc=["Field","Other"].includes(S.session);
+  const fit=run?FIT[ph.k][S.session]:null;
+  const runWk=S.data.logs.filter(l=>wk(l.date)===wk(today())&&RUNS.includes(l.session)).length;
   const exs=prog?list(ph.k,S.version,S.session):[];
   const lastOf=n=>{const a=(S.data.lifts||[]).filter(x=>x.ex===n);return a.length?a[a.length-1]:null};
   const thisWk=S.data.logs.filter(l=>wk(l.date)===wk(today())&&["A","B","C"].includes(l.session)).length;
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
-  app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Strength sessions this week</span></div>
+  app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3 <small class="muted">· ${runWk}/3</small></b><span>Strength · fitness sessions this week</span></div>
   <div class="tile"><b>${esc(S.data.name.split(" ")[0])}</b><span>${S.data.version==="home"?"No gym":"Gym"} · <button class="link" id="out">not you?</button></span></div></div>
-  ${S.saved?`<div class="card" style="border-color:var(--pk)"><h2>✓ Session saved</h2><p class="muted" style="margin:0">${esc(fmt(S.saved.date))} · ${esc(S.saved.session.length===1?"Day "+S.saved.session:S.saved.session)} · ${S.saved.mins} min · RPE ${S.saved.rpe}. Well done – see you next session.</p></div>`:""}
+  ${S.saved?`<div class="card" style="border-color:var(--pk)"><h2>✓ Session saved</h2><p class="muted" style="margin:0">${esc(fmt(S.saved.date))} · ${esc(sessName(S.saved.session))} · ${S.saved.mins} min · RPE ${S.saved.rpe}. Well done – see you next session.</p></div>`:""}
   ${S.data.hasRecovery?"":`<div class="card"><h2>Add a recovery word</h2><p class="muted">So you can reset your PIN yourself if you forget it.</p><input id="rcW" maxlength="40" placeholder="e.g. your pet's name or first school"><button class="btn" id="rcB">Save recovery word</button></div>`}
   <div class="card"><h2>Log a session</h2>
   <label>Date</label>${dateSelect("fD",14)}
   <label>Minutes</label><input type="number" inputmode="numeric" id="fM" placeholder="e.g. 60">
-  <label>Session</label>${seg("sS",sess,S.session,v=>v.length===1?(maint?"Strength":"Day "+v):v)}
-  ${S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label>${seg("sV",["gym","home"],S.version,v=>v==="gym"?"Gym":"No gym")}`}
+  <label>Session</label><div class="sgrp"><span>Strength</span>${seg("sS1",strg,S.session,v=>maint?"Strength":"Day "+v)}
+  <span>Fitness (running)</span>${seg("sS2",RUNS,S.session)}<span>Other</span>${seg("sS3",["Field","Other"],S.session,v=>v==="Field"?"Field / team":"Other")}</div>
+  ${prog?(S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label>${seg("sV",["gym","home"],S.version,v=>v==="gym"?"Gym":"No gym")}`):""}
+  ${desc?`<label>What did you do?${S.session==="Other"?"":" (optional)"}</label><textarea id="fDs" maxlength="400" rows="3" placeholder="${S.session==="Field"?"e.g. club practice – contact drills and 30 min game play":"e.g. 5 km parkrun, netball match, spinning class"}"></textarea>`:""}
   <label>How hard was the session? (RPE 1–10)</label>${seg("sR",[1,2,3,4,5,6,7,8,9,10],null)}
+  <label>Calories burned – smartwatch (optional)</label><input type="number" inputmode="numeric" id="fK" placeholder="e.g. 420">
+  ${run?`<h3>${esc(RUNT[S.session])}</h3><div class="hint">${esc(fit.note)}</div>${fit.l.map(([n,s])=>`<div class="ex">${keysFor(n).length?`<button class="exlink" type="button" data-x="${esc(n)}"><span class="pl">▶</span>${esc(n)}</button>`:`<b>${esc(n)}</b>`}<span>${esc(pickWeek(s,ph.w,PROGRAM[ph.k].weeks))}</span></div>`).join("")}`:""}
   ${prog?`<h3>Your exercises</h3><div class="hint"><b>How to fill it in:</b> for each exercise you did, enter your best set.<br><b>kg</b> = the weight you used (dumbbell, bar or your backpack – weigh the backpack on a bathroom scale). Bodyweight only? Leave kg empty.<br><b>Reps / secs</b> = how many reps, or seconds for holds like planks.<br>Skipped an exercise? Leave both empty. Tap <b>▶</b> to see how it's done.</div>
   <div class="exl">${exs.map(([n,s],i)=>{const l=lastOf(n);return `<div class="exr"><div class="exn">${keysFor(n).length?`<button class="exlink" type="button" data-x="${esc(n)}"><span class="pl">▶</span>${esc(n)}</button>`:`<b>${esc(n)}</b>`}<span class="muted">${esc(pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks))}${l?` · last: ${l.load??"–"}${l.reps!=null?" × "+l.reps:""}`:""}</span></div>
   <div class="exi"><label class="mini">kg<input type="number" inputmode="decimal" step="0.5" id="lw${i}" placeholder="${l&&l.load!=null?l.load:"kg"}" aria-label="${esc(n)} kg"></label><label class="mini">Reps / secs<input type="number" inputmode="numeric" id="lr${i}" placeholder="${l&&l.reps!=null?l.reps:"reps"}" aria-label="${esc(n)} reps or seconds"></label></div></div>`}).join("")}</div>`:""}
@@ -828,14 +867,16 @@ function renderLog(app){
   $("#out").onclick=()=>{store.del("qn");store.del("qp");S.name=S.pin=S.data=null;render()};
   const pick={};
   const bind=(id,key,cb)=>$("#"+id).querySelectorAll("button").forEach(b=>b.onclick=()=>{$("#"+id).querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");if(key)pick[key]=Number(b.dataset.v);if(cb)cb(b.dataset.v)});
-  bind("sS",null,v=>{S.session=v;render()});if($("#sV"))bind("sV",null,v=>{S.version=v;render()});
+  ["sS1","sS2","sS3"].forEach(id=>bind(id,null,v=>{S.session=v;render()}));if($("#sV"))bind("sV",null,v=>{S.version=v;render()});
   bind("sR","rpe");bind("sSl","sleep");bind("sSo","sore");bind("sEn","energy");
   $("#fB").onclick=()=>{
     const mins=num($("#fM").value);
     if(!mins||mins<5) return toast("Add how many minutes you trained");
     if(!pick.rpe) return toast("Tap how hard the session was (RPE)");
+    const ds=$("#fDs")?$("#fDs").value.trim():"";
+    if(S.session==="Other"&&ds.length<3) return toast("Describe what you did");
     if(!$("#fC").checked){$(".cool").classList.add("need");return toast("Do your cool-down stretches, then tick the box to save")}
-    const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim(),cool:true};
+    const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim(),cool:true,desc:ds,kcal:num($("#fK").value)};
     if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
     call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=e;toast("Session saved – well done");render();scrollTo(0,0)})
@@ -857,8 +898,8 @@ function openList(g){
 function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
-  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(l.session.length===1?"Day "+l.session:l.session)}</b> <span class="muted">${l.version==="home"?"no gym":"gym"}${l.cool?" · ✓ cooled down":""}</span><br>
-  <span class="muted">${l.mins} min · RPE ${l.rpe}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
+  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.cool?"✓ cooled down":""}</span><br>
+  <span class="muted">${l.mins} min · RPE ${l.rpe}${l.kcal!=null?" · "+l.kcal+" kcal":""}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.desc?`<br><span class="muted">${esc(l.desc)}</span>`:""}${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<button class="ghost" data-id="${esc(l.id)}">Delete</button>`:""}</div>`).join("");
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Sure?";return}
@@ -885,7 +926,7 @@ function renderProgress(app,d,own){
   if(!lifts.includes(S.lift)) S.lift=lifts[0]||null;
   const maxLoad=Math.max(1,...ws.map(w=>w.load));
   app.innerHTML=`${own?"":`<button class="link" id="bk">← Back to squad</button><h2 style="margin:8px 0 2px">${esc(d.name)}</h2><p class="muted" style="margin:0 0 10px">${esc(d.position)} · ${d.version==="home"?"No gym":"Gym"}</p>`}
-  <div class="tiles"><div class="tile"><b>${cur.s}/3</b><span>Strength sessions this week</span></div>
+  <div class="tiles"><div class="tile"><b>${cur.s}/3 <small class="muted">· ${d.logs.filter(l=>wk(l.date)===wk(today())&&RUNS.includes(l.session)).length}/3</small></b><span>Strength · fitness sessions this week</span></div>
   <div class="tile"><b>${cur.load}</b><span>Load this week (RPE × min)${prev.load?` · ${cur.load>=prev.load?"+":""}${Math.round((cur.load/prev.load-1)*100)}% vs last`:""}</span></div>
   <div class="tile"><b>${wl}<small class="muted">/5</small></b><span>Wellness, last 7 days</span></div>
   <div class="tile"><b>${ws.filter(w=>w.s>=3).length}/8</b><span>Weeks with 3+ sessions</span></div></div>
@@ -937,12 +978,19 @@ function renderProgram(app){
   ${list(k,S.version,S.session).map(([n,s])=>keysFor(n).length?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></button>`:`<div class="ex"><b>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></div>`).join("")}
   <button class="ex exbtn" data-go="cool"><b><span class="pl">↓</span>Static cool-down</b><span>6–8 min</span></button>
   <p class="muted" style="margin-bottom:0">Tap ▶ to see how an exercise is done.</p></div>
+  ${(()=>{if(!RUNS.includes(S.run))S.run="Mechanics";const F=FIT[k][S.run];return `<div class="card" id="g_fit"><h2>Fitness – running</h2><p class="muted" style="margin-top:-4px">3 runs a week, same for gym and no-gym players. Do them on grass where you can.</p>
+  <div class="seg" id="pr">${RUNS.map(r=>`<button data-v="${r}" class="${r===S.run?"on":""}">${r}</button>`).join("")}</div>
+  <h3 style="margin-top:12px">${esc(RUNT[S.run])}</h3><div class="hint">${esc(F.note)}</div>
+  ${F.l.map(([n,s])=>n==="Team warm-up"?`<button class="ex exbtn" data-go="warm"><b><span class="pl">↓</span>Team warm-up</b><span>${esc(s)}</span></button>`:keysFor(n).length?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></button>`:`<div class="ex"><b>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></div>`).join("")}
+  <button class="ex exbtn" data-go="cool"><b><span class="pl">↓</span>Static cool-down</b><span>6–8 min</span></button>
+  <h3>Suggested week</h3><p class="muted" style="margin:0">${k==="maint"?"1 strength session plus your club field sessions. Sprints early in the week, at least 2 days before a match.":"Mon: Day A + mechanics · Tue: sprints · Wed: Day B · Thu: endurance · Fri: Day C · Sat–Sun: rest. Never sprint the day after a hard endurance run."}</p></div>`})()}
   ${WARM.map(g=>`<div class="card" id="g_${g.id}"><h2>${esc(g.h)}</h2><p class="muted" style="margin-top:-4px">${esc(g.note)}</p>
   ${g.items.map(([n,k,dose])=>k?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(dose)}</span></button>`:`<div class="ex swap"><b>↻ ${esc(n)}</b><span>${esc(dose)}</span></div>`).join("")}
   ${g.id==="saq"?`<p class="muted">Land soft, hips back, knees over 2nd toe. Pain over 3/10 or any neck symptoms: stop and tell the coach.</p>`:""}</div>`).join("")}`;
   $("#pw").onchange=e=>{S.prog=e.target.value;render()};
   if(days.length>1) $("#pd").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.session=b.dataset.v;render()});
   if($("#pv")) $("#pv").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.version=b.dataset.v;render()});
+  $("#pr").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.run=b.dataset.v;const y=scrollY;render();scrollTo(0,y)});
   app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openEx(b.dataset.n,keysFor(b.dataset.n)));
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const el=$("#g_"+b.dataset.go);if(el)el.scrollIntoView({behavior:"smooth"})});
 }
@@ -1001,10 +1049,12 @@ function renderLibrary(app){
   const vers=S.data.version==="home"?["home"]:["gym","home"],ok=new Set();
   for(const pk in PROGRAM)vers.forEach(v=>{const d=PROGRAM[pk][v];if(d)for(const day in d)d[day].forEach(e=>keysFor(e[0]).forEach(x=>ok.add(x)))});
   const groups=WARM.map(g=>({id:g.id,h:g.h,items:g.items.filter(x=>x[1]).map(([n,k])=>({k,n}))}));
+  const rk=[...new Set(Object.values(FIT).flatMap(x=>RUNS.flatMap(r=>x[r].l.flatMap(([n])=>keysFor(n)))))].filter(k=>EX[k].tag==="run"||["a_skip","b_skip","high_knees","butt_kicks","pogo"].includes(k));
+  groups.splice(2,0,{id:"run",h:"Running – mechanics, speed & fitness",items:rk.map(k=>({k,n:EX[k].n}))});
   groups.push({id:"str",h:"Strength, power & core",items:[...ok].map(k=>({k,n:EX[k].n})).sort((a,b)=>a.n.localeCompare(b.n))});
   if(!S.libf)S.libf="all";
   const total=groups.reduce((s,g)=>s+g.items.length,0);
-  const chips=[["all","All"],["warm","Warm-up"],["saq","SAQs"],["cool","Cool-down"],["str","Strength"]];
+  const chips=[["all","All"],["warm","Warm-up"],["saq","SAQs"],["run","Running"],["cool","Cool-down"],["str","Strength"]];
   app.innerHTML=`<div class="card"><h2>Exercise library</h2><p class="muted">${total} exercises${S.data.version==="home"?" for your no-gym program":""}. Tap one to see how it's done.</p>
   <div class="seg" id="lbf" style="flex-wrap:wrap">${chips.map(([v,l])=>`<button data-v="${v}" class="${S.libf===v?"on":""}">${l}</button>`).join("")}</div>
   <input id="lq" type="search" placeholder="Search, e.g. squat, skip, stretch" autocomplete="off" style="margin-top:8px"><div id="ll" style="margin-top:6px"></div></div>`;
@@ -1033,13 +1083,13 @@ function renderCoach(app){
   const ps=all.filter(p=>!isC(p)),cs=all.filter(isC).sort((a,b)=>a.name.localeCompare(b.name));
   const hit=ps.filter(p=>p.sessions>=3).length;
   const row=(p,coach)=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${coach?"Coach":esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span>${coach?"":`<div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div>`}</td>
-  <td class="num">${p.sessions}/3</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
+  <td class="num">${p.sessions}/3</td><td class="num">${p.runs==null?"–":p.runs+"/3"}</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
   <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td></tr>`;
-  const head='<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Sessions</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>';
+  const head='<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Str.</th><th class="num">Run</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>';
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${hit}/${ps.length}</b><span>Players hit 3 sessions this week</span></div><div class="tile"><b>${ps.filter(p=>p.flags.length).length}</b><span>Players with a flag</span></div></div>
   <div class="card"><h2>Squad this week <button class="ghost" id="rf" style="float:right">Refresh</button></h2>
   ${ps.length?head+ps.map(p=>row(p,0)).join("")+"</tbody></table></div>":'<p class="muted">No players have registered yet.</p>'}
-  <p class="muted">Players only – coaches are listed separately below. Sessions = strength sessions this week (target 3). Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a name for the full history.</p></div>
+  <p class="muted">Players only – coaches are listed separately below. Str. = strength sessions this week, Run = fitness runs this week (target 3 each). Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a name for the full history.</p></div>
   ${cs.length?`<div class="card"><h2>Coaches – leading by example</h2>${head}${cs.map(p=>row(p,1)).join("")}</tbody></table></div>
   <p class="muted">Not counted in any squad numbers. To mark someone as a coach, set their Position to "Coach" in the Players tab of the Sheet.</p></div>`:""}`;
   $("#rf").onclick=()=>{$("#rf").disabled=true;call("coachData",S.coachPin).then(d=>{S.coach=d;render()}).catch(e=>toast(e))};
@@ -1057,6 +1107,7 @@ function renderDetail(app){
     rb.disabled=true;call("coachResetPin",S.coachPin,S.detail.name).then(()=>{rb.textContent="PIN cleared";toast("PIN cleared – tell her to sign in with a new PIN")}).catch(e=>{rb.disabled=false;toast(e)})};
 }
 
+for(const n in RUNMAP)if(!MAPX[n])MAPX[n]=[RUNMAP[n]];
 /* --- Boot --- */
 if(S.name&&S.pin){
   call("login",S.name,S.pin).then(d=>{S.data=d;S.version=d.version;render()}).catch(()=>{store.del("qp");S.pin=null;render()});
