@@ -61,6 +61,10 @@ tr.click{cursor:pointer}
 .hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
+.mind{border-color:#d9cdf2;background:linear-gradient(180deg,#f6f2ff,#fff 60%)}.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--a);text-transform:uppercase;letter-spacing:.03em}
+.mq{font-size:18px;font-weight:700;line-height:1.35;margin:10px 0 0;color:var(--t)}.why{margin-top:10px;padding:8px 10px;border-radius:10px;background:#fff;border:1px dashed #cdbff0;font-size:14px}
+.mb{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.mb .btn{width:auto;margin:0;padding:10px 18px}.mb .ghost{margin:0}
+.breath{position:relative;height:190px;display:grid;place-items:center;margin:8px 0}.bc{position:absolute;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#e8409f33,#5b2a9655);transform:scale(.45);transition:transform 4s ease-in-out}.bt{position:relative;font-weight:700;font-size:17px;color:var(--a)}
 .runb{margin:8px 0 4px;padding:8px 10px 2px;border-left:3px solid var(--pk);background:#fdf3f8;border-radius:0 10px 10px 0}.runb h3{margin:4px 0 6px}.runchk{margin:10px 0 0}
 .sgrp>span{display:block;font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}.sgrp>span:first-child{margin-top:0}
 .cool{margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px}.cool.need{border-color:#e8409f;background:#fde7f2}
@@ -683,6 +687,60 @@ const MAPX={
 const keysFor=n=>MAPX[n]||[];
 WARM.forEach(g=>g.items.forEach(([n,k])=>{if(k&&!MAPX[n])MAPX[n]=[k]}));
 
+/* ---- Daily mindset minute: 7 weekly themes x 7 days, starting Mon 7 Dec 2026 ---- */
+const MIND_START="2026-12-07";
+const MIND=[
+ ["Your why","Every great season starts with a reason. Today, find yours.","Why do you play rugby? Not the easy answer – the real one."],
+ ["Your why","Your why is the engine. The sessions are just the fuel.","Who are you doing this for, besides yourself?"],
+ ["Your why","When the legs are tired, the why still runs.","What will you tell yourself on the hardest rep this week?"],
+ ["Your why","Nobody sees the off-season. Everybody sees its results.","What do you want your teammates to notice about you in February?"],
+ ["Your why","Small sessions done alone become big moments done together.","Which part of your game will this off-season fix?"],
+ ["Your why","The jersey is earned in the months nobody is watching.","What does wearing the Quins jersey mean to you?"],
+ ["Your why","Rest is part of the plan, not a break from it.","How will you recover well this weekend?"],
+ ["Commitment","Motivation starts the session. Discipline finishes it.","What gets in the way of your training – and what is your plan for it?"],
+ ["Commitment","Show up on the days you don't feel like it. Those days count double.","What is one promise to yourself you will keep this week?"],
+ ["Commitment","Be the player who does the boring things brilliantly.","Which small habit – sleep, water, stretching – will you nail today?"],
+ ["Commitment","Your future self is watching what you do today.","What would February-you thank you for today?"],
+ ["Commitment","Consistency beats intensity. Three good sessions beat one heroic one.","Which days are your sessions this week? Lock them in."],
+ ["Commitment","Excuses and progress can't share the same field.","What excuse are you ready to let go of?"],
+ ["Commitment","Be proud of what you did this week, and honest about what you didn't.","What went well this week, and what will you change next week?"],
+ ["Balance & gratitude","Enjoy the festive season. Two good sessions keep the engine running.","When will you fit in your two sessions this week?"],
+ ["Balance & gratitude","Gratitude is a strength skill: it keeps you calm under pressure.","Name three people who make your rugby possible."],
+ ["Balance & gratitude","Time with family is recovery for the mind.","How can you be fully present with the people around you today?"],
+ ["Balance & gratitude","A strong body runs on good fuel – even at a braai.","What is one good choice you will make today?"],
+ ["Balance & gratitude","Be thankful for your body. It carries you through every tackle.","What can your body do now that it couldn't a year ago?"],
+ ["Balance & gratitude","Celebrate the year. You are still here, still working.","What are you most proud of from 2026?"],
+ ["Balance & gratitude","Set your intention for the new year before the new year sets it for you.","What is your one rugby goal for 2027?"],
+ ["Resilience","Hard days build the player. Easy days just pass the time.","What hard thing have you already come through?"],
+ ["Resilience","Mistakes are information, not identity.","How do you want to respond after a dropped ball or a missed tackle?"],
+ ["Resilience","When you feel like stopping, find one more good rep.","What words will you use to push through?"],
+ ["Resilience","Pressure is a privilege. It means you're in a game that matters.","Where do you feel pressure in rugby, and how can you welcome it?"],
+ ["Resilience","Control the controllables: effort, attitude, preparation.","What is in your control this week?"],
+ ["Resilience","Fall down, get up, go again. That's rugby in one sentence.","What does 'getting up' look like for you off the field?"],
+ ["Resilience","A new year, the same why, a stronger you.","What will you start, stop and keep doing in 2027?"],
+ ["Confidence","Pre-season is where confidence is built, one rep at a time.","What have you done in the last month that proves you're ready?"],
+ ["Confidence","Talk to yourself the way a good captain would.","What does your inner voice say when you're nervous? What should it say?"],
+ ["Confidence","Confidence isn't feeling sure. It's acting anyway.","Where do you need to back yourself more?"],
+ ["Confidence","See it before you do it.","Picture your best tackle, carry or pass. Hold that picture for the whole minute."],
+ ["Confidence","Your strengths earned your place. Use them.","What are your two biggest strengths as a player?"],
+ ["Confidence","Prepared players don't need luck.","What still needs work before the first game?"],
+ ["Confidence","Heavy weeks need deep recovery.","How did you sleep this week, and what can you improve?"],
+ ["Team","Fifteen players, one heartbeat.","What do you bring to this team that nobody else does?"],
+ ["Team","Lift your teammates and the whole squad rises.","Who can you encourage today, and how?"],
+ ["Team","Trust is built at training and cashed in on match day.","How can you make sure your teammates can trust you?"],
+ ["Team","Talk on the field. Silence costs metres.","What will you communicate more this season?"],
+ ["Team","The badge on the front matters more than the name on the back.","What does 'team first' look like for you?"],
+ ["Team","Leaders are found in every position, not only the captain's.","Where can you lead this week?"],
+ ["Team","Notice someone else's effort today.","Who in the squad has worked hard this pre-season? Tell them."],
+ ["Composure","Breathe, reset, next job.","What is your reset routine after a mistake?"],
+ ["Composure","Calm players make clear decisions.","When do you rush, and how can you slow your mind down?"],
+ ["Composure","This is the heaviest week. Respect it, then own it.","What will you focus on in each session this week?"],
+ ["Composure","Every session from here is match preparation.","How will you prepare the night before a game?"],
+ ["Composure","Play with joy. You chose this game because you love it.","What is your favourite moment in rugby?"],
+ ["Composure","You've done the work. Now trust it.","What is different about you compared to December?"],
+ ["Composure","The new season starts now. Remember your why.","Read your why again. Does it still fire you up?"]
+];
+
 const P1_START="2026-12-07",P2_START="2027-01-04",MAINT_START="2027-01-25";
 const TESTS=[["broad","Broad jump","cm",1],["hopL","SL hop – left","cm",1],["hopR","SL hop – right","cm",1],["sprint10","10 m sprint","s",0],["pushups","Push-ups in 60 s","reps",1],["plank","Prone plank","s",1],["sideL","Side plank – left","s",1],["sideR","Side plank – right","s",1],["squat","Back squat 3RM (gym)","kg",1],["bench","Bench 3RM (gym)","kg",1],["trap","Trap-bar 3RM (gym)","kg",1]];
 const DAYS={A:"Day A – Lower strength + anti-extension",B:"Day B – Upper strength + contact prep",C:"Day C – Athletic power + rugby core"};
@@ -840,6 +898,7 @@ function renderLog(app){
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Sessions this week · ${runWk} with running</span></div>
   <div class="tile"><b>${esc(S.data.name.split(" ")[0])}</b><span>${S.data.version==="home"?"No gym":"Gym"} · <button class="link" id="out">not you?</button></span></div></div>
+  ${mindCard()}
   ${S.saved?`<div class="card" style="border-color:var(--pk)"><h2>✓ Session saved</h2><p class="muted" style="margin:0">${esc(fmt(S.saved.date))} · ${esc(sessName(S.saved.session))} · ${S.saved.mins} min · RPE ${S.saved.rpe}. Well done – see you next session.</p></div>`:""}
   ${S.data.hasRecovery?"":`<div class="card"><h2>Add a recovery word</h2><p class="muted">So you can reset your PIN yourself if you forget it.</p><input id="rcW" maxlength="40" placeholder="e.g. your pet's name or first school"><button class="btn" id="rcB">Save recovery word</button></div>`}
   <div class="card"><h2>Log a session</h2>
@@ -886,9 +945,53 @@ function renderLog(app){
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
   $("#fC").onchange=()=>$(".cool").classList.remove("need");
+  bindMind();
   app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>openEx(b.dataset.x,keysFor(b.dataset.x)));
   $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
+}
+/* --- Mindset minute --- */
+function mindToday(){const n=Math.max(0,between(MIND_START,today()));return {n,m:MIND[n%MIND.length]}}
+function mindStreak(){let s=0,d=today();if(!store.get("qm_"+d))d=addDays(d,-1);while(store.get("qm_"+d)){s++;d=addDays(d,-1)}return s}
+function mindCard(){
+  const {n,m}=mindToday(),done=!!store.get("qm_"+today()),why=store.get("qwhy"),st=mindStreak();
+  return `<div class="card mind"><div class="mh"><span>🧠 Mindset minute · Day ${n+1}</span><span class="pill">${esc(m[0])}</span></div>
+  <p class="mq">${esc(m[1])}</p><p class="muted" style="margin:6px 0 0"><b>Think about it:</b> ${esc(m[2])}</p>
+  ${why?`<div class="why"><b>My why:</b> ${esc(why)}</div>`:""}
+  <div class="mb">${done?`<span class="pill good">✓ Done today${st>1?` · ${st}-day streak`:""}</span>`:`<button class="btn" id="mGo">Take a minute</button>`}<button class="ghost" id="mWhy">${why?"Edit my why":"Write my why"}</button></div></div>`;
+}
+function bindMind(){
+  if($("#mGo"))$("#mGo").onclick=openMind;
+  $("#mWhy").onclick=()=>{
+    const ov=document.createElement("div");ov.className="ov";
+    ov.innerHTML=`<div class="sheet"><div class="sh"><b>My why</b><button class="x" aria-label="Close">✕</button></div><p class="muted">Why do you play? Who are you doing it for? What do you want this season to mean? Only you can see this – it stays on your phone.</p>
+    <textarea id="wT" rows="4" maxlength="300">${esc(store.get("qwhy")||"")}</textarea><button class="btn" id="wB">Save my why</button></div>`;
+    document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))ov.remove()};
+    $("#wB").onclick=()=>{const v=$("#wT").value.trim();v?store.set("qwhy",v):store.del("qwhy");ov.remove();render()};
+  };
+}
+function openMind(){
+  const {m}=mindToday(),why=store.get("qwhy");
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML=`<div class="sheet"><div class="sh"><b>🧠 One minute</b><button class="x" aria-label="Close">✕</button></div>
+  <p class="mq" style="text-align:center">${esc(m[1])}</p>
+  <div class="breath"><div class="bc" id="bc"></div><div class="bt" id="bt">Get comfortable</div></div>
+  <p class="muted" id="bs" style="text-align:center;min-height:40px">Sit or lie down. Breathe in through your nose, out through your mouth.</p>
+  <div id="bW" style="text-align:center"><button class="btn" id="bGo" style="max-width:220px">Start</button></div></div>`;
+  document.body.appendChild(ov);
+  let timers=[],stop=()=>{timers.forEach(clearTimeout);timers=[]};
+  const close=()=>{stop();ov.remove()};
+  ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))close()};
+  const bc=ov.querySelector("#bc"),bt=ov.querySelector("#bt"),bs=ov.querySelector("#bs");
+  const step=(txt,scale,ms,at)=>timers.push(setTimeout(()=>{bt.textContent=txt;bc.style.transitionDuration=ms+"ms";bc.style.transform="scale("+scale+")"},at));
+  ov.querySelector("#bGo").onclick=e=>{
+    e.target.remove();let t=0;
+    for(let i=0;i<5;i++){step("Breathe in…",1,4000,t);t+=4000;step("Hold",1,2000,t);t+=2000;step("Breathe out…",0.45,6000,t);t+=6000}
+    const q=[...Array(60).keys()];q.forEach(s=>timers.push(setTimeout(()=>{bs.textContent=(why?"Your why: "+why+" · ":"")+(60-s)+" s"},s*1000)));
+    timers.push(setTimeout(()=>{bt.textContent="Well done";bs.innerHTML=`<b>Think about it:</b> ${esc(m[2])}`;
+      const b=document.createElement("button");b.className="btn";b.textContent="Done ✓";b.style.maxWidth="220px";b.onclick=()=>{store.set("qm_"+today(),"1");close();render();toast("Mindset minute done – see you tomorrow")};
+      ov.querySelector("#bW").appendChild(b)},t));
+  };
 }
 function openList(g){
   const ov=document.createElement("div");ov.className="ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",g.h);
