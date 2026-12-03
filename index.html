@@ -63,6 +63,9 @@ tr.click{cursor:pointer}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
 .photob{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px;padding:14px;border:2px dashed var(--pk);border-radius:12px;background:#fff;color:var(--a);font-weight:800;font-size:16px;cursor:pointer;text-align:center}.photob small{font-weight:500;color:var(--t2);font-size:12px;margin-top:2px}
 .lib{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.priv{font-size:13.5px;line-height:1.5;background:var(--s2);border-radius:10px;padding:4px 12px}.priv p{margin:8px 0}
+.hh{border-bottom:1px solid var(--line);padding:8px 0}.hh summary{font-weight:700;cursor:pointer}.hh p{margin:6px 0 2px;font-size:14px;color:var(--t2)}
+.conc{border-color:#b42318;background:#fff4f3}.conc h2{color:#b42318}.conc ul{margin:8px 0;padding-left:18px;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;color:var(--t)}.chips button.on{background:var(--a);color:#fff;border-color:var(--a)}
 .inj{background:#f3f7ff;border-color:#cbdaf5}.injnote{margin:8px 0 0;font-size:13px;font-weight:600;color:#b42318}.injc{color:#b42318;font-weight:600}.injw{color:#a15c07;font-weight:600}
 .pbs .dn{color:#1f7a3d}.cyc{margin-top:14px;padding:10px 12px;border-radius:12px;background:#fff0f7;border:1px solid #f6c6e0}.cyc span{display:block;font-size:13px;color:var(--t2);margin:2px 0 8px}
@@ -612,6 +615,9 @@ sprint_run:{n:"Sprinting (top speed)",tag:"run",cues:["Run tall – hips high, s
 easy_run:{n:"Easy run / tempo",tag:"run",cues:["Relaxed and tall, short easy strides","Land under your hips, not out in front","Easy pace = you can still talk"],
   caps:["Easy stride","Easy stride"],
   k:[{torso:176,lift:2,thR:28,shR:8,fR:95,thL:-18,shL:-55,fL:40,uaL:35,faL:110,uaR:-30,faR:80,d:0.38,hold:0.03},{torso:176,lift:2,thL:28,shL:8,fL:95,thR:-18,shR:-55,fR:40,uaR:35,faR:110,uaL:-30,faL:80,d:0.38,hold:0.03}]},
+sl_balance:{n:"Single-leg balance",tag:"warm",cues:["Stand on one leg, knee soft, hip – knee – ankle in line","Chest up, eyes forward, arms relaxed in front for balance","Stay still and quiet – 20 seconds, then swap legs"],
+  caps:["Balance on the left leg","Balance on the right leg"],
+  k:[{torso:178,thL:6,shL:-4,thR:40,shR:-70,fR:30,uaR:40,faR:60,uaL:40,faL:60,d:2.2,hold:1.8},{torso:178,thR:6,shR:-4,thL:40,shL:-70,fL:30,uaR:40,faR:60,uaL:40,faL:60,d:2.2,hold:1.8}]},
 /* ---------- static cool-down ---------- */
 quad_stretch:{n:"Quad stretch (ankle to bum)",tag:"cool",cues:["Stand on one leg, pull the other heel to your backside","Knees together, hips pushed slightly forward","Hold 30 seconds each leg – breathe slowly"],
   caps:["Stand tall","Right heel to the backside – hold 30 s","Stand tall","Left heel to the backside – hold 30 s"],
@@ -659,6 +665,7 @@ const WARM=[
    ["Frog walks","frog_walk"],["Inch worms","inchworm","× 4"],["Spidermans","spiderman","× 4 each side"],["Seesaw for shoulders","seesaw","× 10"]]},
  {id:"saq",h:"SAQs",note:"Quality over speed – 2 × 10 m each, walk back.",items:[["High knees","high_knees"],["Butt kicks","butt_kicks"],["Broad jumps","broad_jump","× 3–5, stick each"],["A skips","a_skip"],["B skips","b_skip"],
    ["Pogo jumps / hops","pogo","2 × 10"],["SL hops","sl_hop","× 5 each leg"]]},
+ {id:"bal",h:"Balance & landing (3 min)",note:"Straight after the SAQs. Based on World Rugby's Activate injury-prevention programme. Land soft: knee over toes, hip–knee–ankle in line.",items:[["Single-leg balance","sl_balance","20 s each leg"],["Single-leg RDL reach (bodyweight)","sl_rdl","× 5 each leg"],["Squat jump and stick","squat_jump","× 5, hold each landing"],["Lateral hop and stick","lateral_bound","× 4 each side"]]},
  {id:"cool",h:"Static cool-down",note:"Hold each stretch still – no bouncing. Do the first 4 standing on one leg, then change legs and repeat them.",items:[["Knee to chest","knee_chest","20–30 s"],["Quad stretch (ankle to bum)","quad_stretch","20–30 s"],
    ["Standing figure 4 stretch","fig4","20–30 s"],["Captain Morgan – leg up to the side","captain","20–30 s"],["Change legs – repeat the 4 above","","other leg"],
    ["Legs open – body down (hamstrings)","fold_wide","20–30 s"],["Legs shoulder width – body down","fold_mid","20–30 s"],["Legs together – body down","fold_close","20–30 s"],["Walk out calves","walk_calves","30 s"],
@@ -820,6 +827,7 @@ function render(){
   phaseLine();nav();const app=$("#app");
   if(S.tab==="coach") return renderCoach(app);
   if(!S.data) return renderLogin(app);
+  if(!S.data.consent) return renderConsent(app);
   if(!S.version||S.data.version==="home") S.version=S.data.version||"gym";
   ({log:renderLog,progress:a=>renderProgress(a,S.data,true),tests:a=>renderTests(a,S.data,true),program:renderProgram,library:renderLibrary})[S.tab](app);
 }
@@ -839,6 +847,8 @@ function renderLogin(app){
   <label>Type the PIN again</label><input id="rP2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
   <label>Recovery word</label><input id="rW" maxlength="40" autocomplete="off" placeholder="e.g. your pet's name or first school">
   <p class="muted">If you forget your PIN, your recovery word lets you set a new one yourself.</p>
+  <details class="hh"><summary>Read the privacy notice</summary><div class="priv">${PRIVACY}</div></details>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="rC"> <span>I have read the privacy notice and I agree</span></label>
   <button class="btn" id="rB">Register</button>`
   :S.forgot?`<h2 style="margin-top:12px">Forgot your PIN?</h2>
   <label>Name</label><select id="lgN"><option value="">Loading names…</option></select>
@@ -864,8 +874,9 @@ function renderLogin(app){
       if(!/^\d{4}$/.test(p)) return toast("Your PIN must be exactly 4 numbers");
       if(p!==$("#rP2").value.trim()) return toast("The two PINs don't match");
       if($("#rW").value.trim().length<3) return toast("Add a recovery word (at least 3 letters)");
+      if(!$("#rC").checked) return toast("Read the privacy notice and tick that you agree");
       $("#rB").disabled=true;
-      call("register",n,$("#rPo").value,$("#rV").value,p,$("#rW").value).then(d=>{S.reg=false;signedIn(d.name,p,d);toast("Welcome to the squad!")})
+      call("register",n,$("#rPo").value,$("#rV").value,p,$("#rW").value,true).then(d=>{S.reg=false;signedIn(d.name,p,d);toast("Welcome to the squad!")})
         .catch(e=>{$("#rB").disabled=false;toast(e)});
     };
     return;
@@ -907,6 +918,7 @@ function renderLog(app){
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Sessions this week · ${runWk} with running</span></div>
   <div class="tile"><b>${esc(S.data.name.split(" ")[0])}</b><span>${S.data.version==="home"?"No gym":"Gym"} · <button class="link" id="out">not you?</button></span></div></div>
+  ${concCard(S.data.concussion)}
   ${savedCard()}
   ${S.saved?"":mindCard()}
   ${S.data.hasRecovery?"":`<div class="card"><h2>Add a recovery word</h2><p class="muted">So you can reset your PIN yourself if you forget it.</p><input id="rcW" maxlength="40" placeholder="e.g. your pet's name or first school"><button class="btn" id="rcB">Save recovery word</button></div>`}
@@ -966,6 +978,32 @@ function renderLog(app){
   $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
 }
+/* --- Privacy notice, consent and health hub --- */
+const PRIVACY=`<p><b>What we collect:</b> your sessions (exercises, weights, reps, RPE, running), wellness (sleep, soreness, energy), mindset ratings and answers, the period check, injuries and niggles, test results, smartwatch calories if you add them, and your "why".</p>
+<p><b>Why:</b> to plan and adjust your training, spot injury risk early and support your wellbeing. Nothing else.</p>
+<p><b>Who sees it:</b> the Harlequins Ladies coaching staff only. Your "why" is treated as confidential. It is stored in the club's private Google Sheet and never shared outside the coaching staff. Photos you add to a share picture never leave your phone.</p>
+<p><b>Your choices:</b> answering is up to you – you can tap "Rather not say". You can ask the head coach to show, correct or delete your information, or withdraw this consent, at any time. Your information is kept only while you're in the squad, unless you ask us to delete it sooner.</p>`;
+const HEALTH=[
+ ["🌸 Periods","Symptoms like cramps, low energy or poor sleep are very common in rugby players. Track how you feel, keep training if you can, and tell a coach if symptoms stop you training – we can adjust. Very heavy, very painful or missing periods are worth checking with a doctor."],
+ ["👕 Breast health","Wear a well-fitted, high-support sports bra for training and matches – it reduces pain and movement. Report any knock or bruise to the chest like any other injury."],
+ ["💪 Pelvic floor","Leaking when jumping, sprinting or lifting is common in female athletes, but it isn't something to ignore. A women's health physio can help – ask the coaches if you'd like a referral."],
+ ["🍽️ Fuel","Eat enough to match your training: regular meals with protein, carbs and vegetables. Under-fuelling slows recovery, raises injury risk and can affect your periods and bones."],
+ ["🧠 Concussion","Recognise and remove: any knock to the head with symptoms means stop and tell a coach. In community rugby it's at least 14 days away from contact and 21 days before playing, and only after a doctor clears you (BokSmart)."],
+ ["☀️ Heat & water","Train early or late in summer, drink water before, during and after, and stop if you feel dizzy or sick."]
+];
+function healthCard(){return `<div class="card" id="g_health"><h2>Player health hub</h2>${HEALTH.map(([h,b])=>`<details class="hh"><summary>${h}</summary><p>${esc(b)}</p></details>`).join("")}
+  <p class="muted" style="font-size:12px;margin-bottom:0">More: <a href="https://www.world.rugby/the-game/player-welfare/womens-health" target="_blank" rel="noopener">World Rugby women's health</a> · <a href="https://www.springboks.rugby/pages/BokSmart" target="_blank" rel="noopener">BokSmart</a></p></div>`}
+function renderConsent(app){
+  app.innerHTML=`<div class="card"><h2>Before you start</h2><p class="muted" style="margin-top:-4px">Please read how we use your information.</p><div class="priv">${PRIVACY}</div>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="cY"> <span>I have read this and I agree</span></label><button class="btn" id="cB">Continue</button>
+  <p class="muted" style="font-size:12px">Don't agree? Speak to the head coach – you can still train with the team.</p></div>`;
+  $("#cB").onclick=()=>{if(!$("#cY").checked)return toast("Tick that you agree to continue");$("#cB").disabled=true;
+    call("setConsent",S.name,S.pin).then(d=>{S.data=d;render();toast("Thank you – welcome!")}).catch(e=>{$("#cB").disabled=false;toast(e)})};
+}
+function concCard(c){if(!c)return "";
+  return `<div class="card conc"><h2>🧠 Concussion protocol – day ${c.day} of 21</h2><p style="margin:0">Reported on ${esc(fmt(c.start))}.</p>
+  <ul><li>No training, contact or heavy lifting until a doctor clears you to start the return-to-play steps.</li><li>Rest for the first 24–48 hours, then follow your doctor's steps. Stop if symptoms come back.</li>
+  <li>At least 14 days away from contact; the earliest you can play is day 21 – and only with medical clearance.</li></ul><p class="muted" style="margin:0;font-size:13px">Your coaches can see this. Tell them when a doctor has cleared you.</p></div>`}
 /* --- Mindset minute --- */
 function mindToday(){const n=Math.max(0,between(MIND_START,today()));return {n,m:MIND[n%MIND.length]}}
 const MOODS=[["😣","Struggling"],["😕","Low"],["😐","Okay"],["🙂","Good"],["🔥","Fired up"]];
@@ -1202,7 +1240,7 @@ function renderProgram(app){
   ${days.length>1?`<label>Day</label><div class="seg" id="pd">${days.map(x=>`<button data-v="${x}" class="${x===S.session?"on":""}">Day ${x}</button>`).join("")}</div>`:""}
   ${S.data.version==="home"?`<label>Version</label><div class="verlock">No-gym program</div>`:`<label>Version</label><div class="seg" id="pv"><button data-v="gym" class="${S.version==="gym"?"on":""}">Gym</button><button data-v="home" class="${S.version==="home"?"on":""}">No gym</button></div>`}</div>
   <div class="card"><h2>${esc(k==="maint"?"Weekly strength session":DAYS[S.session])}</h2><p class="muted" style="margin-top:-4px">${esc(P.name)} · Target ${esc(P.rpe[w-1]||P.rpe[0])}</p>
-  <button class="ex exbtn" data-go="warm"><b><span class="pl">↓</span>Team warm-up</b><span>~15 min</span></button>
+  <button class="ex exbtn" data-go="warm"><b><span class="pl">↓</span>Team warm-up + balance &amp; landing</b><span>~18 min</span></button>
   ${(()=>{const R=runFor(k,S.session);return R&&RUNWHEN[R.r]==="before"?runBlock(R,+w,P.weeks,"ex exbtn")+'<h3>💪 Strength</h3>':""})()}
   ${list(k,S.version,S.session).map(([n,s])=>keysFor(n).length?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></button>`:`<div class="ex"><b>${esc(n)}</b><span>${esc(pickWeek(s,+w,P.weeks))}</span></div>`).join("")}
   ${(()=>{const R=runFor(k,S.session);return R&&RUNWHEN[R.r]==="after"?runBlock(R,+w,P.weeks,"ex exbtn"):""})()}
@@ -1211,7 +1249,8 @@ function renderProgram(app){
   <div class="card"><h2>Your week</h2><p class="muted" style="margin:0">${k==="maint"?"1 strength session (with a short sprint top-up) plus your club field sessions. Do it early in the week, at least 2 days before a match.":"3 sessions a week, each with a running part: <b>Day A</b> mechanics · <b>Day B</b> endurance · <b>Day C</b> sprints. Leave a rest day between sessions where you can, e.g. Mon / Wed / Fri. Run on grass where you can."}</p></div>
   ${WARM.map(g=>`<div class="card" id="g_${g.id}"><h2>${esc(g.h)}</h2><p class="muted" style="margin-top:-4px">${esc(g.note)}</p>
   ${g.items.map(([n,k,dose])=>k?`<button class="ex exbtn" data-n="${esc(n)}"><b><span class="pl">▶</span>${esc(n)}</b><span>${esc(dose)}</span></button>`:`<div class="ex swap"><b>↻ ${esc(n)}</b><span>${esc(dose)}</span></div>`).join("")}
-  ${g.id==="saq"?`<p class="muted">Land soft, hips back, knees over 2nd toe. Pain over 3/10 or any neck symptoms: stop and tell the coach.</p>`:""}</div>`).join("")}`;
+  ${g.id==="saq"?`<p class="muted">Land soft, hips back, knees over 2nd toe. Pain over 3/10 or any neck symptoms: stop and tell the coach.</p>`:""}</div>`).join("")}
+  ${healthCard()}`;
   $("#pw").onchange=e=>{S.prog=e.target.value;render()};
   if(days.length>1) $("#pd").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.session=b.dataset.v;render()});
   if($("#pv")) $("#pv").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.version=b.dataset.v;render()});
@@ -1306,7 +1345,7 @@ function renderCoach(app){
   const all=S.coach.players.slice().sort((a,b)=>b.flags.length-a.flags.length||a.name.localeCompare(b.name));
   const ps=all.filter(p=>!isC(p)),cs=all.filter(isC).sort((a,b)=>a.name.localeCompare(b.name));
   const hit=ps.filter(p=>p.sessions>=3).length;
-  const row=(p,coach)=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${coach?"Coach":esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span>${coach?"":`<div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div>`}</td>
+  const row=(p,coach)=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${coach?"Coach":esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span>${coach?"":`<div style="margin-top:4px">${p.consent===false?'<span class="pill">● Privacy consent pending</span>':""}${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div>`}</td>
   <td class="num">${p.sessions}/3</td><td class="num">${p.runs==null?"–":p.runs+"/3"}</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
   <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}${p.mindLast?`<br><span class="muted">${MOODS[p.mindLast-1][0]} ${p.mind!=null?p.mind.toFixed(1):""}</span>`:""}</td></tr>`;
   const head='<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Str.</th><th class="num">Run</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>';
@@ -1328,6 +1367,13 @@ function renderDetail(app){
   const ms=(S.detail.mind||[]).slice().reverse().slice(0,14);
   const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}${x.period==="Yes"?" · 🌸 period":""}</span>${x.injury&&x.injury!=="None"?`<br><span class="${x.injury==="Injured"?"injc":"injw"}">🩹 ${esc(x.injury)}${x.area?": "+esc(x.area):""}${x.pain!=null?" · pain "+x.pain+"/10":""}${x.inote?" – “"+esc(x.inote)+"”":""}</span>`:""}${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">🌸 = on her period that day · 🩹 = niggle or injury she reported. Her "why" is not shown here.</p>`;
   b.after(mc);
+  const cc=document.createElement("div");cc.className="card";const C=S.detail.concussion;
+  cc.innerHTML=C?`<h2>🧠 Concussion protocol</h2><p style="margin:0 0 8px">Reported ${esc(fmt(C.start))} · <b>day ${C.day} of 21</b>${C.day>=21?" – can play once medically cleared":C.day>=14?" – no contact; return-to-play steps with medical clearance":" – no contact"}.</p>
+    <button class="btn" id="ccB">Medically cleared ✓</button><p class="muted" style="font-size:12px">Tap only once a doctor has cleared her. This ends the protocol and the red flag.</p>`
+    :`<h2>Concussion protocol</h2><p class="muted" style="margin-top:-4px">Use if she had a head knock at training or a match and didn't report it herself.</p><button class="ghost" id="ccB">Start concussion protocol (today)</button>`;
+  mc.after(cc);
+  const ccb=cc.querySelector("#ccB");ccb.onclick=()=>{if(!ccb.dataset.arm){ccb.dataset.arm=1;ccb.textContent="Tap again to confirm";return}
+    ccb.disabled=true;call("coachConcussion",S.coachPin,S.detail.name,C?"clear":"start").then(d=>{S.detail=d;render();scrollTo(0,0);toast(C?"Cleared – protocol ended":"Concussion protocol started")}).catch(e=>{ccb.disabled=false;toast(e)})};
   c.innerHTML=`<div class="card"><h2>Forgotten PIN</h2><p class="muted">Clears ${esc(S.detail.name)}'s PIN. She types a new 4-number PIN the next time she signs in.</p><button class="btn" id="rsB">Reset her PIN</button></div>`;
   const rb=c.querySelector("#rsB");
   rb.onclick=()=>{if(!rb.dataset.arm){rb.dataset.arm=1;rb.textContent="Tap again to confirm";return}
