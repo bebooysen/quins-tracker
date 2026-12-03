@@ -63,6 +63,8 @@ tr.click{cursor:pointer}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
 .photob{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px;padding:14px;border:2px dashed var(--pk);border-radius:12px;background:#fff;color:var(--a);font-weight:800;font-size:16px;cursor:pointer;text-align:center}.photob small{font-weight:500;color:var(--t2);font-size:12px;margin-top:2px}
 .lib{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;color:var(--t)}.chips button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.inj{background:#f3f7ff;border-color:#cbdaf5}.injnote{margin:8px 0 0;font-size:13px;font-weight:600;color:#b42318}.injc{color:#b42318;font-weight:600}.injw{color:#a15c07;font-weight:600}
 .pbs .dn{color:#1f7a3d}.cyc{margin-top:14px;padding:10px 12px;border-radius:12px;background:#fff0f7;border:1px solid #f6c6e0}.cyc span{display:block;font-size:13px;color:var(--t2);margin:2px 0 8px}
 .done{border-color:var(--pk);background:linear-gradient(180deg,#fff0f8,#fff 55%)}.pbs{margin:8px 0 0;padding-left:0;list-style:none;font-weight:600}.pbs li{padding:3px 0}
 .shot{margin-top:10px;border-radius:12px;overflow:hidden;background:#2a234d}.shot img{display:block;width:100%;height:auto}.camb{cursor:pointer;display:inline-flex;align-items:center}
@@ -1014,12 +1016,23 @@ function openMind(after){
       <p class="muted" style="font-size:12px;margin:4px 0 0">Your coaches see your mindset rating and this answer so they can support you.</p>
       <div class="cyc"><b>Quick cycle check 🌸</b><span>On your period today? It helps us read your energy and soreness properly – no big deal either way.</span>
       <div class="seg" id="mP"><button data-v="Yes">Yes 🌸</button><button data-v="No">No</button><button data-v="Rather not say">Rather not say</button></div></div>
+      <div class="cyc inj"><b>Body check 🩹</b><span>Anything sore or injured today?</span>
+      <div class="seg" id="mI"><button data-v="None">All good 💪</button><button data-v="Niggle">Niggle – can train</button><button data-v="Injured">Injured</button></div>
+      <div id="mIx" hidden><label>Where?</label><div class="chips" id="mIa">${["Neck","Shoulder","Elbow / wrist / hand","Back","Hip / groin","Hamstring","Quad","Knee","Calf / shin","Ankle / foot","Head / concussion","Other"].map(a=>`<button type="button" data-v="${a}">${a}</button>`).join("")}</div>
+      <label>How sore? (0 none – 10 worst)</label><div class="seg" id="mIp">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button data-v="${v}">${v}</button>`).join("")}</div>
+      <label>What happened? <span class="muted">(optional)</span></label><input id="mIn" maxlength="300" placeholder="e.g. rolled my ankle at practice on Tuesday">
+      <p class="injnote" id="mIw"></p></div></div>
       <button class="btn" id="mD">Done ✓</button>`;
-      let r=0,pr="";bw.querySelectorAll("#mP button").forEach(b=>b.onclick=()=>{pr=b.dataset.v;bw.querySelectorAll("#mP button").forEach(x=>x.classList.toggle("on",x===b))});
+      let r=0,pr="",inj="",pain=null;const areas=new Set();
+      const ix=bw.querySelector("#mIx"),iw=bw.querySelector("#mIw");
+      const warn=()=>{iw.textContent=areas.has("Head / concussion")?"Possible concussion: don't train today. Tell a coach and see a medic first.":inj==="Injured"||(pain!=null&&pain>3)?"Tell a coach before you train. Pain over 3/10 means stop or swap the exercise – don't push through it.":inj==="Niggle"?"Train smart: swap anything that hurts and keep pain at 3/10 or less.":""};
+      bw.querySelectorAll("#mI button").forEach(b=>b.onclick=()=>{inj=b.dataset.v;bw.querySelectorAll("#mI button").forEach(x=>x.classList.toggle("on",x===b));ix.hidden=inj==="None";warn()});
+      bw.querySelectorAll("#mIa button").forEach(b=>b.onclick=()=>{const a=b.dataset.v;areas.has(a)?areas.delete(a):areas.add(a);b.classList.toggle("on",areas.has(a));warn()});
+      bw.querySelectorAll("#mIp button").forEach(b=>b.onclick=()=>{pain=+b.dataset.v;bw.querySelectorAll("#mIp button").forEach(x=>x.classList.toggle("on",x===b));warn()});bw.querySelectorAll("#mP button").forEach(b=>b.onclick=()=>{pr=b.dataset.v;bw.querySelectorAll("#mP button").forEach(x=>x.classList.toggle("on",x===b))});
       bw.querySelectorAll("#mR button").forEach(b=>b.onclick=()=>{r=+b.dataset.v;bw.querySelectorAll("#mR button").forEach(x=>x.classList.toggle("on",x===b))});
-      bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");if(!pr)return toast("One quick tap on the cycle check 🌸");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
-        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim(),period:pr}).then(dd=>{S.data=dd;close();
-          if(after)after();else{render();toast(r<=2?"Thanks for being honest – your coaches are here for you":"Mindset minute done – go get it")}})
+      bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");if(!pr)return toast("One quick tap on the cycle check 🌸");if(!inj)return toast("Tap the body check 🩹");if(inj!=="None"&&!areas.size)return toast("Tap where it's sore");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
+        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim(),period:pr,injury:inj,area:[...areas].join(", "),pain,inote:bw.querySelector("#mIn").value.trim()}).then(dd=>{S.data=dd;close();
+          if(after)after();else{render();toast(inj==="Injured"?"Thanks – please speak to a coach before training":r<=2?"Thanks for being honest – your coaches are here for you":"Mindset minute done – go get it")}})
         .catch(err=>{d.disabled=false;d.textContent="Done ✓";toast(err)})};
     },t));
   };
@@ -1112,7 +1125,7 @@ function openList(g){
 function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
-  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.run?"🏃 running · ":""}${l.period==="Yes"?"🌸 · ":""}${l.cool?"✓ cooled down":""}</span><br>
+  el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.run?"🏃 running · ":""}${l.period==="Yes"?"🌸 · ":""}${l.injury&&l.injury!=="None"?"🩹 · ":""}${l.cool?"✓ cooled down":""}</span><br>
   <span class="muted">${l.mins} min · RPE ${l.rpe}${l.kcal!=null?" · "+l.kcal+" kcal":""}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.desc?`<br><span class="muted">${esc(l.desc)}</span>`:""}${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<div class="lib"><button class="ghost" data-sh="${esc(l.id)}">📸 Share</button><button class="ghost" data-id="${esc(l.id)}">Delete</button></div>`:""}</div>`).join("");
   el.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const l=d.logs.find(x=>x.id===b.dataset.sh);if(!l)return;S.saved=svFromLog(l);S.shPhoto=null;S.tab="log";render();scrollTo(0,0)});
@@ -1313,7 +1326,7 @@ function renderDetail(app){
   const a=document.createElement("div"),b=document.createElement("div"),c=document.createElement("div");app.innerHTML="";app.append(a,b,c);
   renderProgress(a,S.detail,false);renderTests(b,S.detail,false);
   const ms=(S.detail.mind||[]).slice().reverse().slice(0,14);
-  const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}${x.period==="Yes"?" · 🌸 period":""}</span>${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">🌸 = on her period that day. Her "why" is not shown here.</p>`;
+  const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}${x.period==="Yes"?" · 🌸 period":""}</span>${x.injury&&x.injury!=="None"?`<br><span class="${x.injury==="Injured"?"injc":"injw"}">🩹 ${esc(x.injury)}${x.area?": "+esc(x.area):""}${x.pain!=null?" · pain "+x.pain+"/10":""}${x.inote?" – “"+esc(x.inote)+"”":""}</span>`:""}${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">🌸 = on her period that day · 🩹 = niggle or injury she reported. Her "why" is not shown here.</p>`;
   b.after(mc);
   c.innerHTML=`<div class="card"><h2>Forgotten PIN</h2><p class="muted">Clears ${esc(S.detail.name)}'s PIN. She types a new 4-number PIN the next time she signs in.</p><button class="btn" id="rsB">Reset her PIN</button></div>`;
   const rb=c.querySelector("#rsB");
