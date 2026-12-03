@@ -61,6 +61,9 @@ tr.click{cursor:pointer}
 .hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
 .cr{text-align:center;font-size:12px;color:var(--t2);padding:6px 16px 28px;line-height:1.5}
+.done{border-color:var(--pk);background:linear-gradient(180deg,#fff0f8,#fff 55%)}.pbs{margin:8px 0 0;padding-left:0;list-style:none;font-weight:600}.pbs li{padding:3px 0}
+.shot{margin-top:10px;border-radius:12px;overflow:hidden;background:#2a234d}.shot img{display:block;width:100%;height:auto}.camb{cursor:pointer;display:inline-flex;align-items:center}
+.mood button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px}.mood span{font-size:22px}.mood small{font-size:10px}
 .mind{border-color:#d9cdf2;background:linear-gradient(180deg,#f6f2ff,#fff 60%)}.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--a);text-transform:uppercase;letter-spacing:.03em}
 .mq{font-size:18px;font-weight:700;line-height:1.35;margin:10px 0 0;color:var(--t)}.why{margin-top:10px;padding:8px 10px;border-radius:10px;background:#fff;border:1px dashed #cdbff0;font-size:14px}
 .mb{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.mb .btn{width:auto;margin:0;padding:10px 18px}.mb .ghost{margin:0}
@@ -898,8 +901,8 @@ function renderLog(app){
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Sessions this week · ${runWk} with running</span></div>
   <div class="tile"><b>${esc(S.data.name.split(" ")[0])}</b><span>${S.data.version==="home"?"No gym":"Gym"} · <button class="link" id="out">not you?</button></span></div></div>
-  ${mindCard()}
-  ${S.saved?`<div class="card" style="border-color:var(--pk)"><h2>✓ Session saved</h2><p class="muted" style="margin:0">${esc(fmt(S.saved.date))} · ${esc(sessName(S.saved.session))} · ${S.saved.mins} min · RPE ${S.saved.rpe}. Well done – see you next session.</p></div>`:""}
+  ${savedCard()}
+  ${S.saved?"":mindCard()}
   ${S.data.hasRecovery?"":`<div class="card"><h2>Add a recovery word</h2><p class="muted">So you can reset your PIN yourself if you forget it.</p><input id="rcW" maxlength="40" placeholder="e.g. your pet's name or first school"><button class="btn" id="rcB">Save recovery word</button></div>`}
   <div class="card"><h2>Log a session</h2>
   <label>Date</label>${dateSelect("fD",14)}
@@ -923,7 +926,7 @@ function renderLog(app){
   <button class="link" id="fCs" type="button">Show me the cool-down</button></div>
   <button class="btn" id="fB">Save session</button></div>
   <div class="card"><h2>Recent sessions</h2><div id="rec"></div></div>`;
-  S.saved=null;
+  bindSaved();
   if($("#rcB")) $("#rcB").onclick=()=>{const w=$("#rcW").value;if(w.trim().length<3)return toast("At least 3 letters");$("#rcB").disabled=true;
     call("setRecovery",S.name,S.pin,w).then(d=>{S.data=d;toast("Recovery word saved");render()}).catch(e=>{$("#rcB").disabled=false;toast(e)})};
   $("#out").onclick=()=>{store.del("qn");store.del("qp");S.name=S.pin=S.data=null;render()};
@@ -938,60 +941,136 @@ function renderLog(app){
     const ds=$("#fDs")?$("#fDs").value.trim():"";
     if(S.session==="Other"&&ds.length<3) return toast("Describe what you did");
     if(!$("#fC").checked){$(".cool").classList.add("need");return toast("Do your cool-down stretches, then tick the box to save")}
+    if(!mindDone(today())) return openMind(()=>$("#fB").click());
     const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim(),cool:true,desc:ds,kcal:num($("#fK").value),run:!!($("#fRun")&&$("#fRun").checked)};
     if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
-    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=e;toast("Session saved – well done");render();scrollTo(0,0)})
+    const pbs=findPBs(e.lifts);
+    call("saveLog",S.name,S.pin,e).then(d=>{S.data=d;S.saved=Object.assign({},e,{name:S.data.name,pbs,msg:cheer(Object.assign({name:S.data.name},e),pbs)});S.shPhoto=null;render();scrollTo(0,0)})
       .catch(err=>{$("#fB").disabled=false;$("#fB").textContent="Save session";toast("Not saved: "+err)});
   };
   $("#fC").onchange=()=>$(".cool").classList.remove("need");
-  bindMind();
+  if($("#mindCard"))bindMind();
   app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>openEx(b.dataset.x,keysFor(b.dataset.x)));
   $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
 }
 /* --- Mindset minute --- */
 function mindToday(){const n=Math.max(0,between(MIND_START,today()));return {n,m:MIND[n%MIND.length]}}
-function mindStreak(){let s=0,d=today();if(!store.get("qm_"+d))d=addDays(d,-1);while(store.get("qm_"+d)){s++;d=addDays(d,-1)}return s}
+const MOODS=[["😣","Struggling"],["😕","Low"],["😐","Okay"],["🙂","Good"],["🔥","Fired up"]];
+const mindDone=d=>(S.data&&S.data.mind||[]).find(x=>x.date===d);
+function mindStreak(){let s=0,d=today();if(!mindDone(d))d=addDays(d,-1);while(mindDone(d)){s++;d=addDays(d,-1)}return s}
 function mindCard(){
-  const {n,m}=mindToday(),done=!!store.get("qm_"+today()),why=store.get("qwhy"),st=mindStreak();
-  return `<div class="card mind"><div class="mh"><span>🧠 Mindset minute · Day ${n+1}</span><span class="pill">${esc(m[0])}</span></div>
+  const {n,m}=mindToday(),done=mindDone(today()),why=store.get("qwhy"),st=mindStreak();
+  return `<div class="card mind" id="mindCard"><div class="mh"><span>🧠 Mindset minute · Day ${n+1}</span><span class="pill">${esc(m[0])}</span></div>
   <p class="mq">${esc(m[1])}</p><p class="muted" style="margin:6px 0 0"><b>Think about it:</b> ${esc(m[2])}</p>
   ${why?`<div class="why"><b>My why:</b> ${esc(why)}</div>`:""}
-  <div class="mb">${done?`<span class="pill good">✓ Done today${st>1?` · ${st}-day streak`:""}</span>`:`<button class="btn" id="mGo">Take a minute</button>`}<button class="ghost" id="mWhy">${why?"Edit my why":"Write my why"}</button></div></div>`;
+  <div class="mb">${done?`<span class="pill good">✓ Done today ${done.rating?MOODS[done.rating-1][0]:""}${st>1?` · ${st}-day streak`:""}</span>`:`<button class="btn" id="mGo">Take a minute</button><span class="muted" style="font-size:12px">Do this before you log a session</span>`}<button class="ghost" id="mWhy">${why?"Edit my why":"Write my why"}</button></div></div>`;
 }
 function bindMind(){
-  if($("#mGo"))$("#mGo").onclick=openMind;
+  if($("#mGo"))$("#mGo").onclick=()=>openMind();
   $("#mWhy").onclick=()=>{
     const ov=document.createElement("div");ov.className="ov";
-    ov.innerHTML=`<div class="sheet"><div class="sh"><b>My why</b><button class="x" aria-label="Close">✕</button></div><p class="muted">Why do you play? Who are you doing it for? What do you want this season to mean? Only you can see this – it stays on your phone.</p>
+    ov.innerHTML=`<div class="sheet"><div class="sh"><b>My why</b><button class="x" aria-label="Close">✕</button></div><p class="muted">Why do you play? Who are you doing it for? What do you want this season to mean? <b>Private:</b> this stays on your phone – coaches can't see it.</p>
     <textarea id="wT" rows="4" maxlength="300">${esc(store.get("qwhy")||"")}</textarea><button class="btn" id="wB">Save my why</button></div>`;
     document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))ov.remove()};
     $("#wB").onclick=()=>{const v=$("#wT").value.trim();v?store.set("qwhy",v):store.del("qwhy");ov.remove();render()};
   };
 }
-function openMind(){
-  const {m}=mindToday(),why=store.get("qwhy");
+function openMind(after){
+  const {n,m}=mindToday(),why=store.get("qwhy");
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML=`<div class="sheet"><div class="sh"><b>🧠 One minute</b><button class="x" aria-label="Close">✕</button></div>
+  ov.innerHTML=`<div class="sheet"><div class="sh"><b>🧠 Mindset minute</b><button class="x" aria-label="Close">✕</button></div>
+  ${after?`<p class="hint" style="margin-top:0">Take your mindset minute first – then your session saves.</p>`:""}
   <p class="mq" style="text-align:center">${esc(m[1])}</p>
   <div class="breath"><div class="bc" id="bc"></div><div class="bt" id="bt">Get comfortable</div></div>
   <p class="muted" id="bs" style="text-align:center;min-height:40px">Sit or lie down. Breathe in through your nose, out through your mouth.</p>
   <div id="bW" style="text-align:center"><button class="btn" id="bGo" style="max-width:220px">Start</button></div></div>`;
   document.body.appendChild(ov);
-  let timers=[],stop=()=>{timers.forEach(clearTimeout);timers=[]};
-  const close=()=>{stop();ov.remove()};
+  let timers=[];const stop=()=>{timers.forEach(clearTimeout);timers=[]};const close=()=>{stop();ov.remove()};
   ov.onclick=e=>{if(e.target===ov||e.target.closest(".x"))close()};
-  const bc=ov.querySelector("#bc"),bt=ov.querySelector("#bt"),bs=ov.querySelector("#bs");
+  const bc=ov.querySelector("#bc"),bt=ov.querySelector("#bt"),bs=ov.querySelector("#bs"),bw=ov.querySelector("#bW");
   const step=(txt,scale,ms,at)=>timers.push(setTimeout(()=>{bt.textContent=txt;bc.style.transitionDuration=ms+"ms";bc.style.transform="scale("+scale+")"},at));
   ov.querySelector("#bGo").onclick=e=>{
     e.target.remove();let t=0;
     for(let i=0;i<5;i++){step("Breathe in…",1,4000,t);t+=4000;step("Hold",1,2000,t);t+=2000;step("Breathe out…",0.45,6000,t);t+=6000}
-    const q=[...Array(60).keys()];q.forEach(s=>timers.push(setTimeout(()=>{bs.textContent=(why?"Your why: "+why+" · ":"")+(60-s)+" s"},s*1000)));
-    timers.push(setTimeout(()=>{bt.textContent="Well done";bs.innerHTML=`<b>Think about it:</b> ${esc(m[2])}`;
-      const b=document.createElement("button");b.className="btn";b.textContent="Done ✓";b.style.maxWidth="220px";b.onclick=()=>{store.set("qm_"+today(),"1");close();render();toast("Mindset minute done – see you tomorrow")};
-      ov.querySelector("#bW").appendChild(b)},t));
+    for(let s=0;s<60;s++)timers.push(setTimeout(()=>{bs.textContent=(why?"Your why: "+why+" · ":"")+(60-s)+" s"},s*1000));
+    timers.push(setTimeout(()=>{bt.textContent="Well done";ov.querySelector(".breath").style.height="110px";
+      bs.innerHTML=`<b>Think about it:</b> ${esc(m[2])}`;
+      bw.style.textAlign="left";
+      bw.innerHTML=`<label>How is your mindset today?</label><div class="seg mood" id="mR">${MOODS.map(([e,l],i)=>`<button data-v="${i+1}"><span>${e}</span><small>${l}</small></button>`).join("")}</div>
+      <label>Your answer <span class="muted">(optional – shared with your coaches)</span></label><textarea id="mA" rows="3" maxlength="400" placeholder="A sentence or two is enough"></textarea>
+      <p class="muted" style="font-size:12px;margin:4px 0 0">Your coaches see your mindset rating and this answer so they can support you. Your "why" stays private.</p>
+      <button class="btn" id="mD">Done ✓</button>`;
+      let r=0;bw.querySelectorAll("#mR button").forEach(b=>b.onclick=()=>{r=+b.dataset.v;bw.querySelectorAll("#mR button").forEach(x=>x.classList.toggle("on",x===b))});
+      bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
+        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim()}).then(dd=>{S.data=dd;close();
+          if(after)after();else{render();toast(r<=2?"Thanks for being honest – your coaches are here for you":"Mindset minute done – go get it")}})
+        .catch(err=>{d.disabled=false;d.textContent="Done ✓";toast(err)})};
+    },t));
   };
+}
+/* --- End-of-session encouragement, PBs and the share picture --- */
+function findPBs(lifts){
+  const prev=S.data.lifts||[],out=[];
+  (lifts||[]).forEach(x=>{const P=prev.filter(y=>y.ex===x.ex);if(!P.length)return;
+    if(x.load!=null){const best=Math.max(...P.filter(y=>y.load!=null).map(y=>y.load),-1);
+      if(best>=0&&x.load>best)out.push(`${x.ex}: ${x.load} kg (was ${best})`);
+      else if(x.load===best&&x.reps!=null){const br=Math.max(...P.filter(y=>y.load===best&&y.reps!=null).map(y=>y.reps),-1);if(br>=0&&x.reps>br)out.push(`${x.ex}: ${x.load} kg × ${x.reps} (was × ${br})`)}}
+    else if(x.reps!=null){const br=Math.max(...P.filter(y=>y.load==null&&y.reps!=null).map(y=>y.reps),-1);if(br>=0&&x.reps>br)out.push(`${x.ex}: ${x.reps} (was ${br})`)}});
+  return out;
+}
+const CHEERS=["Job well done – that's another brick in the wall.","That's how seasons are won: one session at a time.","Proud of you. Rest well and go again.","Banked. Your teammates will feel this in February.","Discipline done. Now recover like a pro.","Another session the opposition didn't do.","Strong work. Hydrate, eat well, sleep well.","You showed up. That's the hardest part – and you did it."];
+function cheer(e,pbs){
+  const first=e.name.split(" ")[0],strong=["A","B","C"].includes(e.session);
+  const wkN=S.data.logs.filter(l=>wk(l.date)===wk(e.date)&&["A","B","C"].includes(l.session)).length,total=S.data.logs.length;
+  if(pbs.length) return `New personal best${pbs.length>1?"s":""}, ${first}! 🏆 The work is paying off.`;
+  if(strong&&wkN===3) return `3 out of 3 this week, ${first}! That's the Quins standard. 💪`;
+  if([1,5,10,20,30,40,50].includes(total)) return total===1?`First session logged, ${first}! The journey starts here.`:`${total} sessions logged, ${first}! Consistency is your superpower.`;
+  return CHEERS[(total+e.date.length)%CHEERS.length].replace("Job well done","Job well done, "+first);
+}
+function shareCanvas(sv,photo){
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  if(photo){const s=Math.max(W/photo.width,H/photo.height),w=photo.width*s,h=photo.height*s;x.drawImage(photo,(W-w)/2,(H-h)/2,w,h);
+    const g=x.createLinearGradient(0,H*0.35,0,H);g.addColorStop(0,"rgba(42,35,77,0)");g.addColorStop(0.55,"rgba(42,35,77,.85)");g.addColorStop(1,"rgba(42,35,77,.97)");x.fillStyle=g;x.fillRect(0,0,W,H);
+    const g2=x.createLinearGradient(0,0,0,240);g2.addColorStop(0,"rgba(42,35,77,.75)");g2.addColorStop(1,"rgba(42,35,77,0)");x.fillStyle=g2;x.fillRect(0,0,W,240)}
+  else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#2a234d");g.addColorStop(1,"#5b2a96");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.globalAlpha=.12;[["#8fd3ec",0],["#e8409f",1],["#b6c7dc",2],["#e8409f",3]].forEach(([col,i])=>{x.fillStyle=col;x.fillRect(i%2?W/2:0,i<2?0:H/2,W/2,H/2)});x.globalAlpha=1}
+  x.fillStyle="#e8409f";x.fillRect(0,0,W,14);
+  const logo=$(".brand img");if(logo&&logo.complete){try{x.drawImage(logo,56,48,83,150)}catch(e){}}
+  x.fillStyle="#fff";x.font="800 58px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";x.fillText("QUINS LADIES",160,118);
+  x.font="600 30px system-ui,sans-serif";x.fillStyle="#e8c4dd";x.fillText("STRENGTH & CONDITIONING",162,162);
+  let y=H-(sv.pbs.length?600:520);
+  const wrap=(txt,size,weight,col,maxW,lh)=>{x.font=`${weight} ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;x.fillStyle=col;let line="";txt.split(" ").forEach(w=>{const tt=line?line+" "+w:w;if(x.measureText(tt).width>maxW&&line){x.fillText(line,64,y);y+=lh;line=w}else line=tt});if(line){x.fillText(line,64,y);y+=lh}};
+  wrap(sv.pbs.length?"NEW PERSONAL BEST 🏆":"SESSION DONE ✓",76,900,"#fff",W-128,86);
+  wrap(`${sv.name} · ${sessName(sv.session)}${sv.run?" + running":""}`,40,700,"#f9d3e8",W-128,52);
+  wrap(`${fmtLong(sv.date)} · ${sv.mins} min · RPE ${sv.rpe}${sv.kcal!=null?` · ${sv.kcal} kcal`:""}`,32,500,"#e6e1f5",W-128,56);
+  sv.pbs.slice(0,3).forEach(pb=>wrap("🏆 "+pb,34,700,"#fff",W-128,48));
+  y+=10;wrap("“"+sv.msg+"”",36,600,"#ffffff",W-128,48);
+  x.font="700 30px system-ui,sans-serif";x.fillStyle="#e8409f";x.fillText("#QuinsLadies",64,H-56);
+  return c;
+}
+function savedCard(){
+  const sv=S.saved;if(!sv)return "";
+  return `<div class="card done"><h2>${sv.pbs.length?"🏆 New personal best!":"✓ Session saved"}</h2>
+  <p class="mq" style="margin-top:2px">${esc(sv.msg)}</p>
+  ${sv.pbs.length?`<ul class="pbs">${sv.pbs.map(p=>`<li>🏆 ${esc(p)}</li>`).join("")}</ul>`:""}
+  <p class="muted" style="margin:6px 0 0">${esc(fmt(sv.date))} · ${esc(sessName(sv.session))} · ${sv.mins} min · RPE ${sv.rpe}</p>
+  <div class="shot"><img id="shImg" alt="Your session picture"></div>
+  <div class="mb"><label class="ghost camb">📸 ${S.shPhoto?"New photo":"Add a photo"}<input type="file" accept="image/*" id="shIn" hidden></label><button class="btn" id="shGo">Share to WhatsApp</button><button class="ghost" id="shX">Close</button></div>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">Your photo stays on your phone – it's only added to the picture you share.</p></div>`;
+}
+function bindSaved(){
+  if(!S.saved||!$("#shImg"))return;
+  const draw=()=>{S.shCanvas=shareCanvas(S.saved,S.shPhoto);$("#shImg").src=S.shCanvas.toDataURL("image/jpeg",0.85)};draw();
+  $("#shIn").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{S.shPhoto=im;draw();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+  $("#shX").onclick=()=>{S.saved=null;S.shPhoto=null;render()};
+  $("#shGo").onclick=()=>S.shCanvas.toBlob(async b=>{
+    const file=new File([b],"quins-session.jpg",{type:"image/jpeg"}),text=S.saved.msg+" #QuinsLadies";
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(err){if(err&&err.name==="AbortError")return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="quins-session.jpg";document.body.appendChild(a);a.click();a.remove();
+    toast("Picture saved – attach it in the WhatsApp group");
+  },"image/jpeg",0.85);
 }
 function openList(g){
   const ov=document.createElement("div");ov.className="ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",g.h);
@@ -1186,12 +1265,12 @@ function renderCoach(app){
   const hit=ps.filter(p=>p.sessions>=3).length;
   const row=(p,coach)=>`<tr class="click" data-n="${esc(p.name)}"><td><b>${esc(p.name)}</b><br><span class="muted">${coach?"Coach":esc(p.position)} · ${p.version==="home"?"no gym":"gym"} · last log ${p.last?fmt(p.last):"–"}</span>${coach?"":`<div style="margin-top:4px">${p.flags.length?p.flags.map(f=>`<span class="pill ${f[0]==="crit"?"crit":""}">${f[0]==="crit"?"▲":"●"} ${esc(f[1])}</span>`).join(""):'<span class="pill good">✓ On track</span>'}</div>`}</td>
   <td class="num">${p.sessions}/3</td><td class="num">${p.runs==null?"–":p.runs+"/3"}</td><td class="num">${p.load}${p.loadPrev?`<br><span class="muted">${p.load>=p.loadPrev?"+":""}${Math.round((p.load/p.loadPrev-1)*100)}%</span>`:""}</td>
-  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}</td></tr>`;
+  <td class="num">${p.wellness==null?"–":p.wellness.toFixed(1)}${p.mindLast?`<br><span class="muted">${MOODS[p.mindLast-1][0]} ${p.mind!=null?p.mind.toFixed(1):""}</span>`:""}</td></tr>`;
   const head='<div class="scroll"><table><thead><tr><th>Name</th><th class="num">Str.</th><th class="num">Run</th><th class="num">Load</th><th class="num">Well.</th></tr></thead><tbody>';
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${hit}/${ps.length}</b><span>Players hit 3 sessions this week</span></div><div class="tile"><b>${ps.filter(p=>p.flags.length).length}</b><span>Players with a flag</span></div></div>
   <div class="card"><h2>Squad this week <button class="ghost" id="rf" style="float:right">Refresh</button></h2>
   ${ps.length?head+ps.map(p=>row(p,0)).join("")+"</tbody></table></div>":'<p class="muted">No players have registered yet.</p>'}
-  <p class="muted">Players only – coaches are listed separately below. Str. = sessions this week (target 3), Run = how many of them included the running part. Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days. Tap a name for the full history.</p></div>
+  <p class="muted">Players only – coaches are listed separately below. Str. = sessions this week (target 3), Run = how many of them included the running part. Load = RPE × minutes, with change vs last week. Well. = average sleep, soreness and energy (out of 5) over 7 days; under it, today's mindset and its 7-day average. Tap a name for the full history.</p></div>
   ${cs.length?`<div class="card"><h2>Coaches – leading by example</h2>${head}${cs.map(p=>row(p,1)).join("")}</tbody></table></div>
   <p class="muted">Not counted in any squad numbers. To mark someone as a coach, set their Position to "Coach" in the Players tab of the Sheet.</p></div>`:""}`;
   $("#rf").onclick=()=>{$("#rf").disabled=true;call("coachData",S.coachPin).then(d=>{S.coach=d;render()}).catch(e=>toast(e))};
@@ -1203,6 +1282,9 @@ function renderCoach(app){
 function renderDetail(app){
   const a=document.createElement("div"),b=document.createElement("div"),c=document.createElement("div");app.innerHTML="";app.append(a,b,c);
   renderProgress(a,S.detail,false);renderTests(b,S.detail,false);
+  const ms=(S.detail.mind||[]).slice().reverse().slice(0,14);
+  const mc=document.createElement("div");mc.className="card";mc.innerHTML=`<h2>Mindset check-ins</h2>${ms.length?ms.map(x=>`<div class="li"><div><b>${fmt(x.date)} · ${x.rating?MOODS[x.rating-1][0]+" "+MOODS[x.rating-1][1]:""}</b> <span class="muted">${esc(x.theme)}</span>${x.answer?`<br><span>“${esc(x.answer)}”</span>`:""}</div></div>`).join(""):'<p class="muted">No mindset minutes yet.</p>'}<p class="muted" style="font-size:12px">Her "why" stays private on her phone.</p>`;
+  b.after(mc);
   c.innerHTML=`<div class="card"><h2>Forgotten PIN</h2><p class="muted">Clears ${esc(S.detail.name)}'s PIN. She types a new 4-number PIN the next time she signs in.</p><button class="btn" id="rsB">Reset her PIN</button></div>`;
   const rb=c.querySelector("#rsB");
   rb.onclick=()=>{if(!rb.dataset.arm){rb.dataset.arm=1;rb.textContent="Tap again to confirm";return}
