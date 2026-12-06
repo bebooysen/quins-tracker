@@ -70,6 +70,8 @@ tr.click{cursor:pointer}
 .priv{font-size:13.5px;line-height:1.5;background:var(--s2);border-radius:10px;padding:4px 12px}.priv p{margin:8px 0}
 .hh{border-bottom:1px solid var(--line);padding:8px 0}.hh summary{font-weight:700;cursor:pointer}.hh p{margin:6px 0 2px;font-size:14px;color:var(--t2)}
 .conc{border-color:#b42318;background:#fff4f3}.conc h2{color:#b42318}.conc ul{margin:8px 0;padding-left:18px;font-size:14px}
+#mIp{display:grid;grid-template-columns:repeat(5,1fr)}
+.upl{display:block;width:100%;margin-top:4px;padding:11px;border:2px dashed #9fb6e6;border-radius:10px;background:#fff;font:inherit;font-weight:700;color:var(--a);cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;color:var(--t)}.chips button.on{background:var(--a);color:#fff;border-color:var(--a)}
 .inj{background:#f3f7ff;border-color:#cbdaf5}.injnote{margin:8px 0 0;font-size:13px;font-weight:600;color:#b42318}.injc{color:#b42318;font-weight:600}.injw{color:#a15c07;font-weight:600}
 .pbs .dn{color:#1f7a3d}.cyc{margin-top:14px;padding:10px 12px;border-radius:12px;background:#fff0f7;border:1px solid #f6c6e0}.cyc span{display:block;font-size:13px;color:var(--t2);margin:2px 0 8px}
@@ -833,7 +835,7 @@ function render(){
   if(!S.data) return renderLogin(app);
   if(!S.data.consent) return renderConsent(app);
   if(!S.version||S.data.version==="home") S.version=S.data.version||"gym";
-  ({log:renderLog,progress:a=>renderProgress(a,S.data,true),tests:a=>renderTests(a,S.data,true),program:renderProgram,library:renderLibrary})[S.tab](app);
+  ({log:renderLog,progress:a=>{renderProgress(a,S.data,true);a.insertAdjacentHTML("beforeend",notesCard(S.data,true));bindNotes()},tests:a=>renderTests(a,S.data,true),program:renderProgram,library:renderLibrary})[S.tab](app);
 }
 
 /* --- Login / register --- */
@@ -978,14 +980,15 @@ function renderLog(app){
   };
   $("#fC").onchange=()=>$(".cool").classList.remove("need");
   if($("#mindCard"))bindMind();
+  if($("#cNote"))$("#cNote").onclick=()=>pickNote(f=>{const b=$("#cNote");b.disabled=true;b.textContent="Uploading…";sendNote(f,"Clearance letter","Concussion").then(()=>{render();toast("Sent to your coaches – thank you")}).catch(e=>{b.disabled=false;b.textContent="📎 Upload your doctor's note or clearance";toast(e)})});
   app.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>openEx(b.dataset.x,keysFor(b.dataset.x)));
   $("#fCs").onclick=()=>openList(WARM.find(g=>g.id==="cool"));
   recent($("#rec"),S.data,true);
 }
 /* --- Privacy notice, consent and health hub --- */
-const PRIVACY=`<p><b>What we collect:</b> your sessions (exercises, weights, reps, RPE, running), wellness (sleep, soreness, energy), mindset ratings and answers, the period check, injuries and niggles, test results, smartwatch calories if you add them, and your "why".</p>
+const PRIVACY=`<p><b>What we collect:</b> your sessions (exercises, weights, reps, RPE, running), wellness (sleep, soreness, energy), mindset ratings and answers, the period check, injuries and niggles (and any doctor's notes you upload), test results, smartwatch calories if you add them, and your "why".</p>
 <p><b>Why:</b> to plan and adjust your training, spot injury risk early and support your wellbeing. Nothing else.</p>
-<p><b>Who sees it:</b> the Harlequins Ladies coaching staff only. Your "why" is treated as confidential. It is stored in the club's private Google Sheet and never shared outside the coaching staff. Photos you add to a share picture never leave your phone.</p>
+<p><b>Who sees it:</b> the Harlequins Ladies coaching staff only. Your "why" is treated as confidential. It is stored in the club's private Google Sheet (doctor's notes in a private Google Drive folder) and never shared outside the coaching staff. Photos you add to a share picture never leave your phone.</p>
 <p><b>Your choices:</b> answering is up to you – you can tap "Rather not say". You can ask the head coach to show, correct or delete your information, or withdraw this consent, at any time. Your information is kept only while you're in the squad, unless you ask us to delete it sooner.</p>`;
 const HEALTH=[
  ["🌸 Periods","Symptoms like cramps, low energy or poor sleep are very common in rugby players. Track how you feel, keep training if you can, and tell a coach if symptoms stop you training – we can adjust. Very heavy, very painful or missing periods are worth checking with a doctor."],
@@ -1007,7 +1010,30 @@ function renderConsent(app){
 function concCard(c){if(!c)return "";
   return `<div class="card conc"><h2>🧠 Concussion protocol – day ${c.day} of 21</h2><p style="margin:0">Reported on ${esc(fmt(c.start))}.</p>
   <ul><li>No training, contact or heavy lifting until a doctor clears you to start the return-to-play steps.</li><li>Rest for the first 24–48 hours, then follow your doctor's steps. Stop if symptoms come back.</li>
-  <li>At least 14 days away from contact; the earliest you can play is day 21 – and only with medical clearance.</li></ul><p class="muted" style="margin:0;font-size:13px">Your coaches can see this. Tell them when a doctor has cleared you.</p></div>`}
+  <li>At least 14 days away from contact; the earliest you can play is day 21 – and only with medical clearance.</li></ul><p class="muted" style="margin:0;font-size:13px">Your coaches can see this. Tell them when a doctor has cleared you.</p>
+  <button class="ghost" id="cNote" style="margin-top:10px">📎 Upload your doctor's note or clearance</button></div>`}
+/* --- Doctor's notes: pick, shrink photos, upload --- */
+function pickNote(cb){
+  const inp=document.createElement("input");inp.type="file";inp.accept="image/*,application/pdf";
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;
+    if(f.type==="application/pdf"){if(f.size>5.5*1024*1024)return toast("That PDF is too big – keep it under 5 MB");
+      const r=new FileReader();r.onload=()=>cb({mime:"application/pdf",data:String(r.result).split(",")[1],name:f.name});r.readAsDataURL(f);return}
+    if(!/^image\//.test(f.type))return toast("Choose a photo or a PDF");
+    const im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);cb({mime:"image/jpeg",data:c.toDataURL("image/jpeg",0.82).split(",")[1],name:f.name})};
+    im.onerror=()=>toast("Couldn't read that photo – try another");im.src=URL.createObjectURL(f)};
+  inp.click();
+}
+function sendNote(f,type,about){return call("uploadNote",S.name,S.pin,{mime:f.mime,data:f.data,type,about}).then(d=>{S.data=d;return d})}
+function notesCard(d,own){
+  const ns=(d.notes||[]).slice().reverse();
+  return `<div class="card" id="notesCard"><h2>📎 Doctor's notes</h2>${ns.length?ns.map(n=>`<div class="li"><div><b>${fmt(n.date)} · ${esc(n.type)}</b>${n.about?`<br><span class="muted">${esc(n.about)}</span>`:""}</div>${own?'<span class="pill good">✓ Sent</span>':`<a class="ghost" href="${esc(n.url)}" target="_blank" rel="noopener">Open</a>`}</div>`).join(""):`<p class="muted" style="margin-top:-4px">${own?"No notes uploaded yet.":"None uploaded."}</p>`}
+  ${own?`<label>Type</label><select id="nT"><option>Doctor's note</option><option>Medical certificate</option><option>Clearance letter</option><option>Other</option></select>
+  <label>What is it for? <span class="muted">(optional)</span></label><input id="nA" maxlength="120" placeholder="e.g. ankle sprain – off for 2 weeks">
+  <button class="btn" id="nB">📎 Upload a photo or PDF</button><p class="muted" style="font-size:12px;margin:4px 0 0">Only the coaching staff see it. Stored privately.</p>`:`<p class="muted" style="font-size:12px;margin:6px 0 0">Files open only for the head coach's Google account (private Drive folder).</p>`}</div>`;
+}
+function bindNotes(){const b=$("#nB");if(!b)return;b.onclick=()=>pickNote(f=>{b.disabled=true;b.textContent="Uploading…";
+  sendNote(f,$("#nT").value,$("#nA").value.trim()).then(()=>{render();toast("Doctor's note sent – thank you")}).catch(e=>{b.disabled=false;b.textContent="📎 Upload a photo or PDF";toast(e)})})}
 /* --- Mindset minute --- */
 function mindToday(){const n=Math.max(0,between(MIND_START,today()));return {n,m:MIND[n%MIND.length]}}
 const MOODS=[["😣","Struggling"],["😕","Low"],["😐","Okay"],["🙂","Good"],["🔥","Fired up"]];
@@ -1063,6 +1089,7 @@ function openMind(after){
       <div id="mIx" hidden><label>Where?</label><div class="chips" id="mIa">${["Neck","Shoulder","Elbow / wrist / hand","Back","Hip / groin","Hamstring","Quad","Knee","Calf / shin","Ankle / foot","Head / concussion","Other"].map(a=>`<button type="button" data-v="${a}">${a}</button>`).join("")}</div>
       <label>How sore? (0 none – 10 worst)</label><div class="seg" id="mIp">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button data-v="${v}">${v}</button>`).join("")}</div>
       <label>What happened? <span class="muted">(optional)</span></label><input id="mIn" maxlength="300" placeholder="e.g. rolled my ankle at practice on Tuesday">
+      <label>Doctor's note or medical certificate <span class="muted">(optional)</span></label><button type="button" class="upl" id="mF">📎 Add a photo or PDF</button><span class="muted" id="mFn" style="font-size:12px"></span>
       <p class="injnote" id="mIw"></p></div></div>
       <button class="btn" id="mD">Done ✓</button>`;
       let r=0,pr="",inj="",pain=null;const areas=new Set();
@@ -1070,10 +1097,12 @@ function openMind(after){
       const warn=()=>{iw.textContent=areas.has("Head / concussion")?"Possible concussion: don't train today. Tell a coach and see a medic first.":inj==="Injured"||(pain!=null&&pain>3)?"Tell a coach before you train. Pain over 3/10 means stop or swap the exercise – don't push through it.":inj==="Niggle"?"Train smart: swap anything that hurts and keep pain at 3/10 or less.":""};
       bw.querySelectorAll("#mI button").forEach(b=>b.onclick=()=>{inj=b.dataset.v;bw.querySelectorAll("#mI button").forEach(x=>x.classList.toggle("on",x===b));ix.hidden=inj==="None";warn()});
       bw.querySelectorAll("#mIa button").forEach(b=>b.onclick=()=>{const a=b.dataset.v;areas.has(a)?areas.delete(a):areas.add(a);b.classList.toggle("on",areas.has(a));warn()});
+      let note=null;bw.querySelector("#mF").onclick=()=>pickNote(f=>{note=f;bw.querySelector("#mFn").textContent=" ✓ "+(f.name||"file")+" ready";bw.querySelector("#mF").textContent="📎 Change file"});
       bw.querySelectorAll("#mIp button").forEach(b=>b.onclick=()=>{pain=+b.dataset.v;bw.querySelectorAll("#mIp button").forEach(x=>x.classList.toggle("on",x===b));warn()});bw.querySelectorAll("#mP button").forEach(b=>b.onclick=()=>{pr=b.dataset.v;bw.querySelectorAll("#mP button").forEach(x=>x.classList.toggle("on",x===b))});
       bw.querySelectorAll("#mR button").forEach(b=>b.onclick=()=>{r=+b.dataset.v;bw.querySelectorAll("#mR button").forEach(x=>x.classList.toggle("on",x===b))});
       bw.querySelector("#mD").onclick=()=>{if(!r)return toast("Tap how your mindset is today");if(!pr)return toast("One quick tap on the cycle check 🌸");if(!inj)return toast("Tap the body check 🩹");if(inj!=="None"&&!areas.size)return toast("Tap where it's sore");const d=bw.querySelector("#mD");d.disabled=true;d.textContent="Saving…";
-        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim(),period:pr,injury:inj,area:[...areas].join(", "),pain,inote:bw.querySelector("#mIn").value.trim()}).then(dd=>{S.data=dd;close();
+        call("saveMind",S.name,S.pin,{day:n+1,theme:m[0],rating:r,answer:bw.querySelector("#mA").value.trim(),period:pr,injury:inj,area:[...areas].join(", "),pain,inote:bw.querySelector("#mIn").value.trim()}).then(dd=>{S.data=dd;
+          if(note&&inj!=="None"){d.textContent="Uploading note…";return sendNote(note,"Doctor's note",[...areas].join(", ")).catch(e=>{toast("Check-in saved, but the note didn't upload: "+e+". Try again from Progress → Doctor's notes.")})}}).then(()=>{close();
           if(after)after();else{render();toast(inj==="Injured"?"Thanks – please speak to a coach before training":r<=2?"Thanks for being honest – your coaches are here for you":"Mindset minute done – go get it")}})
         .catch(err=>{d.disabled=false;d.textContent="Done ✓";toast(err)})};
     },t));
@@ -1375,7 +1404,7 @@ function renderDetail(app){
   cc.innerHTML=C?`<h2>🧠 Concussion protocol</h2><p style="margin:0 0 8px">Reported ${esc(fmt(C.start))} · <b>day ${C.day} of 21</b>${C.day>=21?" – can play once medically cleared":C.day>=14?" – no contact; return-to-play steps with medical clearance":" – no contact"}.</p>
     <button class="btn" id="ccB">Medically cleared ✓</button><p class="muted" style="font-size:12px">Tap only once a doctor has cleared her. This ends the protocol and the red flag.</p>`
     :`<h2>Concussion protocol</h2><p class="muted" style="margin-top:-4px">Use if she had a head knock at training or a match and didn't report it herself.</p><button class="ghost" id="ccB">Start concussion protocol (today)</button>`;
-  mc.after(cc);
+  mc.after(cc);cc.insertAdjacentHTML("afterend",notesCard(S.detail,false));
   const ccb=cc.querySelector("#ccB");ccb.onclick=()=>{if(!ccb.dataset.arm){ccb.dataset.arm=1;ccb.textContent="Tap again to confirm";return}
     ccb.disabled=true;call("coachConcussion",S.coachPin,S.detail.name,C?"clear":"start").then(d=>{S.detail=d;render();scrollTo(0,0);toast(C?"Cleared – protocol ended":"Concussion protocol started")}).catch(e=>{ccb.disabled=false;toast(e)})};
   c.innerHTML=`<div class="card"><h2>Forgotten PIN</h2><p class="muted">Clears ${esc(S.detail.name)}'s PIN. She types a new 4-number PIN the next time she signs in.</p><button class="btn" id="rsB">Reset her PIN</button></div>`;
