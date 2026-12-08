@@ -61,6 +61,7 @@ th{font-size:12px;color:var(--t2)}
 .center{text-align:center;padding:36px 12px}
 tr.click{cursor:pointer}
 .exr{padding:9px 0;border-bottom:1px solid var(--line)}.exr:last-child{border:0}.exn{display:flex;flex-direction:column;font-size:14px}.exn .muted{font-size:12px}.exi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.exi input{padding:9px;margin-top:2px}.mini{display:block;margin:0;font-size:11px;font-weight:600;color:var(--t2);text-transform:none;letter-spacing:0}
+.sets{margin-top:6px}.seth,.setr{display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:center}.seth span{font-size:.75rem;color:var(--t2);font-weight:600}.setr{margin-top:6px}.setr input{margin:0;padding:9px}.setn{font-size:.85rem;font-weight:700;color:var(--t)}.addset{margin-top:6px;font-size:.9rem}
 .exlink{all:unset;cursor:pointer;font-weight:700;color:var(--t)}.exlink .pl{color:var(--a);margin-right:6px}
 .hint{font-size:13px;line-height:1.5;color:var(--t2);background:var(--s2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .swap b{color:var(--a)}
@@ -910,6 +911,13 @@ function renderLogin(app){
   };
 }
 
+/* --- Sets: one row per set; best set = heaviest weight, then most reps --- */
+const setsIn=s=>{const m=String(s||"").match(/^(\d+)\s*(?:[×x]|rounds?)/i);return m?Math.min(6,Math.max(1,+m[1])):3};
+const bestSet=a=>a.reduce((b,x)=>!b||(x.load??-1)>(b.load??-1)||((x.load??-1)===(b.load??-1)&&(x.reps??-1)>(b.reps??-1))?x:b,null);
+const bests=a=>{const m=new Map();a.forEach(x=>{if(!m.has(x.ex))m.set(x.ex,[]);m.get(x.ex).push(x)});return [...m].map(([ex,v])=>Object.assign({},bestSet(v),{ex:ex,n:v.length}))};
+const setTxt=x=>x.load!=null?`${x.load}×${x.reps??"–"}`:`${x.reps??"–"}`;
+const bestTxt=x=>`${x.load!=null?x.load+" kg":""}${x.reps!=null?(x.load!=null?" × ":"")+x.reps:""}`||"–";
+const setRow=(n,j,p)=>`<div class="setr"><span class="setn">Set ${j}</span><input class="sw" type="number" inputmode="decimal" step="0.5" placeholder="${p&&p.load!=null?p.load:"kg"}" aria-label="${esc(n)} set ${j} kg"><input class="sr" type="number" inputmode="numeric" placeholder="${p&&p.reps!=null?p.reps:"reps"}" aria-label="${esc(n)} set ${j} reps or seconds"></div>`;
 /* --- Log --- */
 function renderLog(app){
   const ph=phaseFor(today()),maint=ph.k==="maint";
@@ -919,7 +927,7 @@ function renderLog(app){
   const RB=prog?runFor(ph.k,S.session):null;
   const runWk=S.data.logs.filter(l=>wk(l.date)===wk(today())&&(l.run||RUNS.includes(l.session))).length;
   const exs=prog?list(ph.k,S.version,S.session):[];
-  const lastOf=n=>{const a=(S.data.lifts||[]).filter(x=>x.ex===n);return a.length?a[a.length-1]:null};
+  const lastOf=n=>{const a=(S.data.lifts||[]).filter(x=>x.ex===n);if(!a.length)return [];const lg=a[a.length-1].log;return a.filter(x=>x.log===lg).sort((p,q)=>(p.set||0)-(q.set||0))};
   const thisWk=S.data.logs.filter(l=>wk(l.date)===wk(today())&&["A","B","C"].includes(l.session)).length;
   const seg=(id,vals,on,lab)=>`<div class="seg" id="${id}">${vals.map(v=>`<button data-v="${v}" class="${String(v)===String(on)?"on":""}">${lab?lab(v):v}</button>`).join("")}</div>`;
   app.innerHTML=`<div class="tiles"><div class="tile"><b>${thisWk}/3</b><span>Sessions this week · ${runWk} with running</span></div>
@@ -938,9 +946,9 @@ function renderLog(app){
   <label>How hard was the session? (RPE 1–10)</label>${seg("sR",[1,2,3,4,5,6,7,8,9,10],null)}
   <label>Calories burned – smartwatch (optional)</label><input type="number" inputmode="numeric" id="fK" placeholder="e.g. 420">
   ${RB?runBlock(RB,ph.w,PROGRAM[ph.k].weeks,"ex exbtn")+`<label class="chk runchk"><input type="checkbox" id="fRun"> <span>I did the running part</span></label>`:""}
-  ${prog?`<h3>Your exercises</h3><div class="hint"><b>How to fill it in:</b> for each exercise you did, enter your best set.<br><b>kg</b> = the weight you used (dumbbell, bar or your backpack – weigh the backpack on a bathroom scale). Bodyweight only? Leave kg empty.<br><b>Reps / secs</b> = how many reps, or seconds for holds like planks.<br>Skipped an exercise? Leave both empty. Tap <b>▶</b> to see how it's done.</div>
-  <div class="exl">${exs.map(([n,s],i)=>{const l=lastOf(n);return `<div class="exr"><div class="exn">${keysFor(n).length?`<button class="exlink" type="button" data-x="${esc(n)}"><span class="pl">▶</span>${esc(n)}</button>`:`<b>${esc(n)}</b>`}<span class="muted">${esc(pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks))}${l?` · last: ${l.load??"–"}${l.reps!=null?" × "+l.reps:""}`:""}</span></div>
-  <div class="exi"><label class="mini">kg<input type="number" inputmode="decimal" step="0.5" id="lw${i}" placeholder="${l&&l.load!=null?l.load:"kg"}" aria-label="${esc(n)} kg"></label><label class="mini">Reps / secs<input type="number" inputmode="numeric" id="lr${i}" placeholder="${l&&l.reps!=null?l.reps:"reps"}" aria-label="${esc(n)} reps or seconds"></label></div></div>`}).join("")}</div>`:""}
+  ${prog?`<h3>Your exercises</h3><div class="hint"><b>How to fill it in:</b> enter every set you did, one line per set.<br><b>kg</b> = the weight you used for that set (dumbbell, bar or your backpack – weigh the backpack on a bathroom scale). Bodyweight only? Leave kg empty.<br><b>Reps / secs</b> = how many reps, or seconds for holds like planks.<br>Did an extra set? Tap <b>+ Add set</b>. Skipped a set or exercise? Leave it empty. The grey numbers are what you did last time. Tap <b>▶</b> to see how it's done.</div>
+  <div class="exl">${exs.map(([n,s],i)=>{const L=lastOf(n),rx=pickWeek(s,phaseFor(today()).w,PROGRAM[ph.k].weeks),k=Math.max(setsIn(rx),L.length&&L[0].set?L.length:0);return `<div class="exr"><div class="exn">${keysFor(n).length?`<button class="exlink" type="button" data-x="${esc(n)}"><span class="pl">▶</span>${esc(n)}</button>`:`<b>${esc(n)}</b>`}<span class="muted">${esc(rx)}${L.length?` · last: ${L.map(setTxt).join(", ")}`:""}</span></div>
+  <div class="sets" id="st${i}"><div class="seth"><span></span><span>kg</span><span>Reps / secs</span></div>${Array.from({length:k},(_,j)=>setRow(n,j+1,L[j]||L[L.length-1])).join("")}</div><button class="link addset" type="button" data-i="${i}">+ Add set</button></div>`}).join("")}</div>`:""}
   <h3>How do you feel? (1 bad – 5 great)</h3>
   <label>Sleep</label>${seg("sSl",[1,2,3,4,5],null)}
   <label>Soreness (1 very sore – 5 fresh)</label>${seg("sSo",[1,2,3,4,5],null)}
@@ -958,6 +966,8 @@ function renderLog(app){
   const bind=(id,key,cb)=>$("#"+id).querySelectorAll("button").forEach(b=>b.onclick=()=>{$("#"+id).querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");if(key)pick[key]=Number(b.dataset.v);if(cb)cb(b.dataset.v)});
   ["sS1","sS3"].forEach(id=>bind(id,null,v=>{S.session=v;render()}));if($("#sV"))bind("sV",null,v=>{S.version=v;render()});
   bind("sR","rpe");bind("sSl","sleep");bind("sSo","sore");bind("sEn","energy");
+  app.querySelectorAll(".addset").forEach(b=>b.onclick=()=>{const box=$("#st"+b.dataset.i),n=box.querySelectorAll(".setr").length;if(n>=10)return toast("10 sets max");
+    box.insertAdjacentHTML("beforeend",setRow(exs[+b.dataset.i][0],n+1,null));box.lastElementChild.querySelector(".sw").focus()});
   $("#fB").onclick=()=>{
     const mins=num($("#fM").value);
     if(!mins||mins<5) return toast("Add how many minutes you trained");
@@ -967,11 +977,12 @@ function renderLog(app){
     if(!$("#fC").checked){$(".cool").classList.add("need");return toast("Do your cool-down stretches, then tick the box to save")}
     if(!mindDone(today())) return openMind(()=>$("#fB").click());
     const e={date:$("#fD").value||today(),session:S.session,version:S.version,mins,rpe:pick.rpe,sleep:pick.sleep,sore:pick.sore,energy:pick.energy,notes:$("#fN").value.trim(),cool:true,desc:ds,kcal:num($("#fK").value),run:!!($("#fRun")&&$("#fRun").checked)};
-    if(prog){e.lifts=exs.map(([n],i)=>({ex:n,load:num($("#lw"+i).value),reps:num($("#lr"+i).value)})).filter(x=>x.load!=null||x.reps!=null);if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
+    if(prog){const sets=[];exs.forEach(([n],i)=>{let k=0;$("#st"+i).querySelectorAll(".setr").forEach(r=>{const load=num(r.querySelector(".sw").value),reps=num(r.querySelector(".sr").value);if(load!=null||reps!=null)sets.push({ex:n,set:++k,load:load,reps:reps})})});
+      e.sets=sets;e.lifts=bests(sets).map(x=>({ex:x.ex,load:x.load,reps:x.reps}));if(e.lifts.length){e.lift=e.lifts[0].ex;e.load=e.lifts[0].load;e.reps=e.lifts[0].reps}}
     $("#fB").disabled=true;$("#fB").textContent="Saving…";
     const pbs=findPBs(e.lifts);
     const did=[];did.push("Mindset minute");
-    if(prog)did.push(`${(e.lifts||[]).length}/${exs.length} exercises`+((e.lifts||[]).length===exs.length?" – all done":""));
+    if(prog)did.push(`${(e.lifts||[]).length}/${exs.length} exercises`+((e.lifts||[]).length===exs.length?" – all done":"")+((e.sets||[]).length?` · ${e.sets.length} set${e.sets.length===1?"":"s"}`:""));
     if(RB&&e.run)did.push("Running – "+RB.r.toLowerCase());
     if(desc&&ds)did.push(ds.length>60?ds.slice(0,57)+"…":ds);
     did.push("Cool-down");
@@ -1152,9 +1163,9 @@ function shareCanvas(sv,photo){
 function svFromLog(l){
   const all=S.data.lifts||[],mine=all.filter(x=>x.log===l.id),first=all.findIndex(x=>x.log===l.id);
   const prev=all.filter((x,i)=>x.log!==l.id&&(x.date<l.date||(x.date===l.date&&(first<0||i<first))));
-  const pbs=findPBs(mine,prev),did=[];
+  const pbs=findPBs(bests(mine),prev),did=[],nx=bests(mine).length;
   if(mindDone(l.date))did.push("Mindset minute");
-  if(["A","B","C"].includes(l.session)){const ph=phaseFor(l.date),n=list(ph.k,l.version,l.session).length;did.push(`${mine.length}/${n} exercises`+(mine.length===n?" – all done":""));
+  if(["A","B","C"].includes(l.session)){const ph=phaseFor(l.date),n=list(ph.k,l.version,l.session).length;did.push(`${nx}/${n} exercises`+(nx===n?" – all done":"")+(mine.some(x=>x.set)?` · ${mine.length} set${mine.length===1?"":"s"}`:""));
     const R=runFor(ph.k,l.session);if(R&&l.run)did.push("Running – "+R.r.toLowerCase())}
   if(l.desc)did.push(l.desc.length>60?l.desc.slice(0,57)+"…":l.desc);
   if(l.cool)did.push("Cool-down");
@@ -1197,7 +1208,7 @@ function recent(el,d,own){
   const ls=d.logs.slice().reverse().slice(0,8);
   if(!ls.length){el.innerHTML='<p class="muted">No sessions logged yet.</p>';return}
   el.innerHTML=ls.map(l=>`<div class="li"><div><b>${fmt(l.date)} · ${esc(sessName(l.session))}</b> <span class="muted">${["A","B","C"].includes(l.session)?(l.version==="home"?"no gym":"gym")+" · ":""}${l.run?"🏃 running · ":""}${l.period==="Yes"?"🌸 · ":""}${l.injury&&l.injury!=="None"?"🩹 · ":""}${l.cool?"✓ cooled down":""}</span><br>
-  <span class="muted">${l.mins} min · RPE ${l.rpe}${l.kcal!=null?" · "+l.kcal+" kcal":""}${(()=>{const n=(d.lifts||[]).filter(x=>x.log===l.id).length;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.desc?`<br><span class="muted">${esc(l.desc)}</span>`:""}${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
+  <span class="muted">${l.mins} min · RPE ${l.rpe}${l.kcal!=null?" · "+l.kcal+" kcal":""}${(()=>{const n=new Set((d.lifts||[]).filter(x=>x.log===l.id).map(x=>x.ex)).size;return n?` · ${n} exercise${n===1?"":"s"} logged`:(l.lift?" · "+esc(l.lift)+(l.load!=null?" "+l.load:"")+(l.reps!=null?" × "+l.reps:""):"")})()}</span>${l.desc?`<br><span class="muted">${esc(l.desc)}</span>`:""}${l.notes?`<br><span class="muted">“${esc(l.notes)}”</span>`:""}</div>
   ${own?`<div class="lib"><button class="ghost" data-sh="${esc(l.id)}">📸 Share</button><button class="ghost" data-id="${esc(l.id)}">Delete</button></div>`:""}</div>`).join("");
   el.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const l=d.logs.find(x=>x.id===b.dataset.sh);if(!l)return;S.saved=svFromLog(l);S.shPhoto=null;S.tab="log";render();scrollTo(0,0)});
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
@@ -1220,7 +1231,7 @@ function renderProgress(app,d,own){
   const ws=weeks(d,8),cur=ws[7],prev=ws[6];
   const from=addDays(today(),-6),W=d.logs.filter(l=>l.date>=from&&l.sleep&&l.sore&&l.energy);
   const wl=W.length?(W.reduce((a,l)=>a+(l.sleep+l.sore+l.energy)/3,0)/W.length).toFixed(1):"–";
-  const LH=(d.lifts||[]).concat(d.logs.filter(l=>l.lift&&(l.load!=null||l.reps!=null)&&!(d.lifts||[]).some(x=>x.log===l.id)).map(l=>({date:l.date,ex:l.lift,load:l.load,reps:l.reps}))).sort((a,b)=>a.date<b.date?-1:1);
+  const LH=(d.lifts||[]).concat(d.logs.filter(l=>l.lift&&(l.load!=null||l.reps!=null)&&!(d.lifts||[]).some(x=>x.log===l.id)).map(l=>({date:l.date,ex:l.lift,load:l.load,reps:l.reps,log:l.id}))).sort((a,b)=>a.date<b.date?-1:1);
   const lifts=[...new Set(LH.map(x=>x.ex))].sort();
   if(!lifts.includes(S.lift)) S.lift=lifts[0]||null;
   const maxLoad=Math.max(1,...ws.map(w=>w.load));
@@ -1234,8 +1245,9 @@ function renderProgress(app,d,own){
   <div class="card"><h2>Exercise history</h2>${lifts.length?`<select id="lf">${lifts.map(l=>`<option ${l===S.lift?"selected":""}>${esc(l)}</option>`).join("")}</select><div id="lh"></div>`:'<p class="muted">Log your exercises to see your weights and reps here.</p>'}</div>
   <div class="card"><h2>Recent sessions</h2><div id="rec"></div></div>`;
   if(!own) $("#bk").onclick=()=>{S.detail=null;render()};
-  const draw=()=>{const ls=LH.filter(l=>l.ex===S.lift).slice(-12).reverse();
-    $("#lh").innerHTML=`<table><thead><tr><th>Date</th><th class="num">Weight / level</th><th class="num">Reps / secs</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.date)}</td><td class="num">${l.load??"–"}</td><td class="num">${l.reps??"–"}</td></tr>`).join("")}</tbody></table>`};
+  const draw=()=>{const g=new Map();LH.filter(l=>l.ex===S.lift).forEach(x=>{const k=String(x.log||x.date);if(!g.has(k))g.set(k,{date:x.date,s:[]});g.get(k).s.push(x)});
+    const rows=[...g.values()].slice(-12).reverse();
+    $("#lh").innerHTML=`<table><thead><tr><th>Date</th><th class="num">Best set</th><th>All sets (kg × reps)</th></tr></thead><tbody>${rows.map(r=>{r.s.sort((a,b)=>(a.set||0)-(b.set||0));return `<tr><td>${fmt(r.date)}</td><td class="num">${bestTxt(bestSet(r.s))}</td><td class="muted">${r.s.length>1?r.s.map(setTxt).join(", "):"–"}</td></tr>`}).join("")}</tbody></table>`};
   if(lifts.length){draw();$("#lf").onchange=e=>{S.lift=e.target.value;draw()}}
   recent($("#rec"),d,own);
 }
